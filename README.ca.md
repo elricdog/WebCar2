@@ -106,13 +106,21 @@ no es tornarà a oferir.
 ## 5. Plugins WebCar
 
 L'app pot afegir com a marcapàgines plugins web complementaris (ràdio, jocs, assistent
-IA, gasolineres, temps, notícies…). El **catàleg** de plugins viu en aquest repositori a
-[`plugins/plugins.json`](plugins/plugins.json) i és consultat per l'app des de GitHub.
+IA, gasolineres, temps, notícies…). Tous els plugins són HTML/JS purs servits des de
+**GitHub Pages** a `https://elricdog.github.io/WebCar2/plugins/`, i el **catàleg** de
+plugins viu en aquest repositori a [`plugins/plugins.json`](plugins/plugins.json).
 
 A l'app, **Marcapàgines → 🧩 Afegir plugin WebCar** consulta el catàleg i afegeix
-qualsevol plugin com a marcapàgina amb un toc. Per publicar un plugin nou: afegiu una
-entrada a `plugins/plugins.json` amb el títol, la icona i la URL — no cal actualitzar
-l'app.
+qualsevol plugin com a marcapàgina amb un toc. Per publicar un plugin nou: deixeu un
+fitxer `.html` a la carpeta `plugins/` i afegiu una entrada a `plugins/plugins.json` —
+no cal actualitzar l'app.
+
+Els plugins amb IA (Ask, Tasks, Quiz, resums de Notícies, generació d'imatges de Paint)
+no tenen backend: cadascun mostra un botó 🤖 que obre un diàleg de configuració on
+l'usuari introdueix el seu propi motor d'IA — qualsevol endpoint OpenAI-compatible
+(URL + clau + model) o una clau d'API de Google Gemini. La configuració es desa només
+al dispositiu. Sense motor configurat, les funcions no d'IA de cada plugin segueixen
+funcionant i les funcions d'IA mostren un missatge explicatiu.
 
 ## 6. Permisos
 

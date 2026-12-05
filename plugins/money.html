@@ -1,0 +1,509 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Divises - WebCar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:#0a0a14;color:#E0E0E0;
+    display:flex;flex-direction:column;
+    user-select:none;-webkit-user-select:none;
+}
+
+/* Header */
+.header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 12px;background:#10101e;
+    border-bottom:1px solid #222;flex-shrink:0;min-height:36px;
+}
+.header h1{font-size:clamp(.9rem,3vw,1.15rem);font-weight:700;color:#90CAF9}
+.header-date{font-size:clamp(.6rem,1.6vw,.75rem);color:#546E7A}
+.header-actions{display:flex;gap:6px}
+.header-btn{
+    padding:4px 10px;border-radius:14px;font-size:clamp(.6rem,1.8vw,.75rem);
+    font-weight:600;border:1px solid #444;background:transparent;color:#AAA;cursor:pointer;
+}
+.header-btn:active{background:#333}
+
+/* Converter */
+.converter{
+    flex-shrink:0;padding:12px 14px;
+    background:linear-gradient(145deg,#141428,#0d0d1e);
+    border-bottom:1px solid #1e1e3a;
+}
+.conv-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.conv-row:last-child{margin-bottom:0}
+.conv-select{
+    padding:8px 10px;border-radius:10px;border:1px solid #444;
+    background:#0a0a14;color:#64B5F6;font-size:clamp(.85rem,2.5vw,1rem);
+    font-weight:600;min-width:80px;cursor:pointer;
+}
+.conv-select option{background:#0a0a14;color:#E0E0E0}
+.conv-input{
+    flex:1;padding:10px 12px;border-radius:10px;border:1px solid #444;
+    background:#0a0a14;color:#fff;font-size:clamp(1rem,3vw,1.2rem);
+    font-variant-numeric:tabular-nums;outline:none;min-width:0;
+}
+.conv-input:focus{border-color:#64B5F6}
+.conv-swap{
+    width:36px;height:36px;border-radius:50%;border:1px solid #444;
+    background:#1a1a2e;color:#90CAF9;font-size:1.1rem;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.conv-swap:active{background:#333}
+.conv-result{
+    font-size:clamp(1.1rem,3.5vw,1.4rem);color:#64B5F6;
+    font-weight:700;text-align:center;padding:4px 0;
+    font-variant-numeric:tabular-nums;
+}
+
+/* Rate cards */
+.rates-container{flex:1;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch}
+.rate-card{
+    display:flex;align-items:center;gap:10px;
+    background:linear-gradient(145deg,#141428,#0d0d1e);
+    border:1px solid #1e1e3a;border-radius:12px;
+    padding:10px 14px;margin-bottom:6px;
+    position:relative;overflow:hidden;cursor:pointer;
+    transition:border-color .12s;
+}
+.rate-card:active{border-color:#1565C0}
+.rate-card::after{
+    content:'';position:absolute;top:-30%;left:-30%;
+    width:80%;height:80%;
+    background:radial-gradient(circle,rgba(100,181,246,.04) 0%,transparent 70%);
+    pointer-events:none;
+}
+.rate-code{
+    font-size:clamp(1rem,3vw,1.2rem);font-weight:800;color:#64B5F6;
+    min-width:42px;text-align:center;
+}
+.rate-body{flex:1;min-width:0}
+.rate-name{font-size:clamp(.7rem,2vw,.82rem);color:#78909C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rate-value{
+    font-size:clamp(1rem,3vw,1.2rem);font-weight:700;color:#E3F2FD;
+    font-variant-numeric:tabular-nums;text-align:right;
+}
+.rate-equiv{font-size:clamp(.6rem,1.6vw,.72rem);color:#546E7A;text-align:right;margin-top:1px}
+
+/* Modal */
+.modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;z-index:100;
+}
+.modal-overlay.visible{display:flex}
+.modal{
+    background:#141428;border:1px solid #1e1e3a;border-radius:16px;
+    padding:20px;width:90%;max-width:400px;max-height:80vh;overflow-y:auto;
+}
+.modal h2{font-size:clamp(.9rem,2.5vw,1rem);color:#90CAF9;margin-bottom:12px}
+.modal-input{
+    width:100%;padding:10px 14px;border-radius:10px;border:1px solid #444;
+    background:#0a0a14;color:#fff;font-size:clamp(.85rem,2.5vw,1rem);
+    margin-bottom:10px;outline:none;
+}
+.modal-input:focus{border-color:#90CAF9}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.modal-btn{padding:8px 18px;border-radius:10px;font-size:clamp(.75rem,2vw,.9rem);font-weight:600;border:none;cursor:pointer}
+.modal-btn.cancel{background:#333;color:#AAA}
+.modal-btn.save{background:#1565C0;color:#fff}
+.zone-row{
+    display:flex;align-items:center;gap:6px;
+    padding:8px 10px;background:rgba(255,255,255,.04);
+    border-radius:8px;margin-bottom:4px;
+}
+.zone-row .zone-name{flex:1;font-size:clamp(.8rem,2.2vw,.95rem);color:#E3F2FD}
+.zone-btn{
+    width:28px;height:28px;border-radius:8px;border:none;
+    font-size:clamp(.7rem,1.8vw,.82rem);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.08);color:#AAA;
+}
+.zone-btn:active{background:rgba(255,255,255,.15)}
+.zone-btn.delete{color:#EF5350}
+
+/* Suggestion list */
+.suggestions{max-height:180px;overflow-y:auto;margin-bottom:10px}
+.sug-item{
+    padding:8px 10px;border-radius:6px;cursor:pointer;
+    font-size:clamp(.78rem,2.2vw,.9rem);color:#E0E0E0;
+    display:flex;justify-content:space-between;
+}
+.sug-item:active{background:rgba(255,255,255,.06)}
+.sug-item .sug-code{color:#64B5F6;font-weight:600;min-width:40px}
+.sug-item .sug-name{color:#78909C;flex:1;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Loading */
+.spinner{width:28px;height:28px;border:3px solid #222;border-top-color:#64B5F6;border-radius:50%;animation:spin .8s linear infinite;margin:20px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{text-align:center;color:#546E7A;font-size:clamp(.75rem,2vw,.9rem);padding:8px}
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .header{padding:8px 14px;min-height:44px}
+body.aa-mode .header h1{font-size:1.3rem}
+body.aa-mode .header-btn{padding:8px 16px;font-size:.9rem;border-radius:16px}
+body.aa-mode .header-date{font-size:.85rem}
+body.aa-mode .conv-select{padding:14px 16px;font-size:1.2rem;border-radius:12px;min-width:100px;-webkit-appearance:menulist;user-select:auto;-webkit-user-select:auto;pointer-events:auto;touch-action:manipulation;position:relative;z-index:10}
+body.aa-mode .conv-input{padding:14px 16px;font-size:1.3rem}
+body.aa-mode .conv-swap{width:52px;height:52px;font-size:1.4rem}
+body.aa-mode .conv-result{font-size:1.5rem}
+body.aa-mode .rate-card{padding:14px 18px;margin-bottom:8px;border-radius:14px}
+body.aa-mode .rate-code{font-size:1.3rem;min-width:50px}
+body.aa-mode .rate-name{font-size:.9rem}
+body.aa-mode .rate-value{font-size:1.3rem}
+body.aa-mode .rate-equiv{font-size:.8rem}
+body.aa-mode .modal-input{padding:14px 16px;font-size:1.1rem}
+body.aa-mode .modal-btn{padding:12px 24px;font-size:1rem;border-radius:12px}
+body.aa-mode .zone-btn{width:36px;height:36px;font-size:1rem;border-radius:10px}
+body.aa-mode .zone-row{padding:12px 14px}
+body.aa-mode .zone-row .zone-name{font-size:1rem}
+body.aa-mode .sug-item{padding:12px 14px;font-size:1rem}
+</style>
+</head>
+<body>
+<script src="webcar-local-api.js"></script>
+
+<div class="header">
+    <h1>💱 Divises</h1>
+    <div class="header-date" id="rateDate"></div>
+    <div class="header-actions">
+        <button class="header-btn" id="btnManage">⚙️ Divises</button>
+        <button class="header-btn" id="btnRefresh">🔄</button>
+    </div>
+</div>
+
+<!-- Converter -->
+<div class="converter">
+    <div class="conv-row">
+        <select class="conv-select" id="convFrom"></select>
+        <input class="conv-input" id="convAmount" type="number" inputmode="decimal" value="1" min="0" step="any">
+    </div>
+    <div class="conv-row" style="justify-content:center">
+        <button class="conv-swap" id="btnSwap" title="Intercanviar">⇅</button>
+    </div>
+    <div class="conv-row">
+        <select class="conv-select" id="convTo"></select>
+        <div class="conv-result" id="convResult">—</div>
+    </div>
+</div>
+
+<!-- Rate cards -->
+<div class="rates-container" id="ratesContainer">
+    <div class="spinner"></div>
+    <div class="loading-text">Carregant tipus de canvi…</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h2 id="modalTitle">Gestionar divises</h2>
+        <div id="modalContent"></div>
+    </div>
+</div>
+
+<script>
+(function(){
+    var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+    if (isAA) document.body.classList.add('aa-mode');
+
+    var BASE = location.href.split('?')[0];
+    var baseCurrency = localStorage.getItem('webcar_money_base') || 'EUR';
+    var currencies = [];
+    var rates = {};
+    var rateDate = '';
+    var allAvailable = null; // {CODE: "Name", ...}
+
+    var ratesContainer = document.getElementById('ratesContainer');
+    var rateDateEl     = document.getElementById('rateDate');
+    var convFrom       = document.getElementById('convFrom');
+    var convTo         = document.getElementById('convTo');
+    var convAmount     = document.getElementById('convAmount');
+    var convResult     = document.getElementById('convResult');
+    var btnSwap        = document.getElementById('btnSwap');
+    var btnManage      = document.getElementById('btnManage');
+    var btnRefresh     = document.getElementById('btnRefresh');
+    var modalOverlay   = document.getElementById('modalOverlay');
+
+    // ── Load currencies list ──
+    function loadList(cb) {
+        fetch(BASE + '?api=list').then(function(r){ return r.json(); }).then(function(d){
+            if (d.ok) currencies = d.currencies;
+            if (cb) cb();
+        });
+    }
+
+    // ── Fetch rates ──
+    function fetchRates() {
+        var symbols = currencies.join(',');
+        fetch(BASE + '?api=rates&base=' + encodeURIComponent(baseCurrency) + '&symbols=' + encodeURIComponent(symbols))
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (!d.ok) { showError(d.error); return; }
+            rates = d.rates;
+            rateDate = d.date;
+            rateDateEl.textContent = d.date;
+            renderRates();
+            updateConverter();
+        })
+        .catch(function(){ showError('Error de connexió'); });
+    }
+
+    // ── Render rate cards ──
+    function renderRates() {
+        if (currencies.length === 0) {
+            ratesContainer.innerHTML = '<div class="loading-text">Afegeix divises amb el botó ⚙️</div>';
+            return;
+        }
+        var html = '';
+        for (var i = 0; i < currencies.length; i++) {
+            var code = currencies[i];
+            var rate = rates[code];
+            if (rate === undefined) continue;
+            var name = (allAvailable && allAvailable[code]) ? allAvailable[code] : code;
+            html += '<div class="rate-card" data-code="' + code + '">' +
+                '<div class="rate-code">' + code + '</div>' +
+                '<div class="rate-body"><div class="rate-name">' + esc(name) + '</div></div>' +
+                '<div style="text-align:right">' +
+                    '<div class="rate-value">' + formatRate(rate) + '</div>' +
+                    '<div class="rate-equiv">1 ' + baseCurrency + ' = ' + formatRate(rate) + ' ' + code + '</div>' +
+                '</div></div>';
+        }
+        ratesContainer.innerHTML = html;
+    }
+
+    function formatRate(v) {
+        if (v >= 100) return v.toFixed(2);
+        if (v >= 1) return v.toFixed(4);
+        return v.toFixed(6);
+    }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+    function showError(msg) {
+        ratesContainer.innerHTML = '<div class="loading-text">😕 ' + esc(msg) + '</div>';
+    }
+
+    // ── Converter ──
+    var lastSelectOptions = '';
+    function populateSelects() {
+        var all = [baseCurrency].concat(currencies);
+        var fromVal = convFrom.value || baseCurrency;
+        var toVal   = convTo.value || (currencies[0] || baseCurrency);
+        var optKey = all.join(',');
+        if (optKey === lastSelectOptions) return;
+        lastSelectOptions = optKey;
+        var opts = '';
+        for (var i = 0; i < all.length; i++) {
+            opts += '<option value="' + all[i] + '">' + all[i] + '</option>';
+        }
+        convFrom.innerHTML = opts;
+        convTo.innerHTML = opts;
+        convFrom.value = all.indexOf(fromVal) >= 0 ? fromVal : all[0];
+        convTo.value   = all.indexOf(toVal) >= 0 ? toVal : (all[1] || all[0]);
+    }
+
+    function updateConverter() {
+        populateSelects();
+        var from = convFrom.value;
+        var to   = convTo.value;
+        var amount = parseFloat(convAmount.value) || 0;
+
+        if (from === to) {
+            convResult.textContent = formatRate(amount) + ' ' + to;
+            return;
+        }
+
+        // Convert via base currency rates
+        var fromRate = (from === baseCurrency) ? 1 : rates[from];
+        var toRate   = (to === baseCurrency) ? 1 : rates[to];
+
+        if (fromRate === undefined || toRate === undefined) {
+            convResult.textContent = '—';
+            return;
+        }
+
+        var result = amount * (toRate / fromRate);
+        convResult.textContent = formatRate(result) + ' ' + to;
+    }
+
+    convAmount.addEventListener('input', updateConverter);
+    convFrom.addEventListener('change', updateConverter);
+    convTo.addEventListener('change', updateConverter);
+    btnSwap.addEventListener('click', function(){
+        var tmp = convFrom.value;
+        convFrom.value = convTo.value;
+        convTo.value = tmp;
+        updateConverter();
+    });
+
+    // Click rate card to set converter
+    ratesContainer.addEventListener('click', function(e){
+        var card = e.target.closest('.rate-card');
+        if (!card) return;
+        var code = card.getAttribute('data-code');
+        convTo.value = code;
+        updateConverter();
+    });
+
+    // ── Manage modal ──
+    function openModal() {
+        renderManageModal();
+        modalOverlay.classList.add('visible');
+    }
+    function closeModal() {
+        modalOverlay.classList.remove('visible');
+    }
+
+    function renderManageModal() {
+        var html = '';
+
+        // Base currency selector
+        html += '<div style="margin-bottom:12px"><label style="font-size:clamp(.7rem,2vw,.82rem);color:#78909C">Divisa base:</label>';
+        html += '<select class="modal-input" id="baseSelect" style="margin-top:4px">';
+        var bases = [baseCurrency].concat(currencies);
+        // Add common bases if not present
+        var common = ['EUR','USD','GBP'];
+        for (var c = 0; c < common.length; c++) {
+            if (bases.indexOf(common[c]) < 0) bases.push(common[c]);
+        }
+        for (var b = 0; b < bases.length; b++) {
+            html += '<option value="' + bases[b] + '"' + (bases[b] === baseCurrency ? ' selected' : '') + '>' + bases[b];
+            if (allAvailable && allAvailable[bases[b]]) html += ' — ' + esc(allAvailable[bases[b]]);
+            html += '</option>';
+        }
+        html += '</select></div>';
+
+        // Existing currencies
+        html += '<div class="zone-list">';
+        for (var i = 0; i < currencies.length; i++) {
+            var code = currencies[i];
+            var name = (allAvailable && allAvailable[code]) ? allAvailable[code] : '';
+            html += '<div class="zone-row">' +
+                '<span class="zone-name"><strong>' + code + '</strong>' + (name ? ' <span style="color:#546E7A;font-size:.8em">' + esc(name) + '</span>' : '') + '</span>' +
+                '<button class="zone-btn" data-action="up" data-code="' + code + '">▲</button>' +
+                '<button class="zone-btn" data-action="down" data-code="' + code + '">▼</button>' +
+                '<button class="zone-btn delete" data-action="delete" data-code="' + code + '">✕</button>' +
+                '</div>';
+        }
+        html += '</div>';
+
+        // Add input with suggestions
+        html += '<input class="modal-input" id="newCurrencyInput" placeholder="Cerca divisa (ex: USD, JPY, Bitcoin…)" autocomplete="off">';
+        html += '<div class="suggestions" id="suggestions"></div>';
+
+        html += '<div class="modal-actions">' +
+            '<button class="modal-btn cancel" id="btnCloseModal">Tancar</button>' +
+            '</div>';
+
+        document.getElementById('modalContent').innerHTML = html;
+
+        // Base change
+        document.getElementById('baseSelect').addEventListener('change', function(){
+            baseCurrency = this.value;
+            localStorage.setItem('webcar_money_base', baseCurrency);
+            fetchRates();
+        });
+
+        // Search/filter
+        var searchInput = document.getElementById('newCurrencyInput');
+        var sugEl = document.getElementById('suggestions');
+        searchInput.addEventListener('input', function(){
+            var q = this.value.trim().toLowerCase();
+            if (q.length < 1 || !allAvailable) { sugEl.innerHTML = ''; return; }
+            var html = '';
+            var count = 0;
+            for (var code in allAvailable) {
+                if (currencies.indexOf(code) >= 0) continue;
+                if (code === baseCurrency) continue;
+                var name = allAvailable[code];
+                if (code.toLowerCase().indexOf(q) >= 0 || name.toLowerCase().indexOf(q) >= 0) {
+                    html += '<div class="sug-item" data-code="' + code + '">' +
+                        '<span class="sug-code">' + code + '</span>' +
+                        '<span class="sug-name">' + esc(name) + '</span></div>';
+                    count++;
+                    if (count >= 15) break;
+                }
+            }
+            sugEl.innerHTML = html || '<div style="padding:6px;color:#546E7A;font-size:.8rem">Cap resultat</div>';
+        });
+        sugEl.addEventListener('click', function(e){
+            var item = e.target.closest('.sug-item');
+            if (!item) return;
+            var code = item.getAttribute('data-code');
+            addCurrency(code);
+        });
+
+        // Zone actions (delegation)
+        document.getElementById('modalContent').addEventListener('click', function(e){
+            var btn = e.target.closest('.zone-btn');
+            if (!btn) return;
+            var action = btn.getAttribute('data-action');
+            var code   = btn.getAttribute('data-code');
+            if (!action || !code) return;
+            onAction(action, code);
+        });
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    }
+
+    function addCurrency(code) {
+        var fd = new FormData();
+        fd.append('code', code);
+        fetch(BASE + '?api=add', { method: 'POST', body: fd })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (d.ok) { currencies = d.currencies; renderManageModal(); fetchRates(); }
+            else { alert(d.error || 'Error'); }
+        });
+    }
+
+    function onAction(action, code) {
+        if (action === 'delete') {
+            var fd = new FormData();
+            fd.append('code', code);
+            fetch(BASE + '?api=delete', { method: 'POST', body: fd })
+            .then(function(r){ return r.json(); })
+            .then(function(d){ if (d.ok) { currencies = d.currencies; renderManageModal(); fetchRates(); } });
+        } else if (action === 'up' || action === 'down') {
+            var fd = new FormData();
+            fd.append('code', code);
+            fd.append('dir', action);
+            fetch(BASE + '?api=move', { method: 'POST', body: fd })
+            .then(function(r){ return r.json(); })
+            .then(function(d){ if (d.ok) { currencies = d.currencies; renderManageModal(); } });
+        }
+    }
+
+    btnManage.addEventListener('click', function(){
+        // Load available currencies if not yet loaded
+        if (!allAvailable) {
+            fetch(BASE + '?api=available').then(function(r){ return r.json(); }).then(function(d){
+                if (d.ok) allAvailable = d.currencies;
+                openModal();
+            }).catch(function(){ openModal(); });
+        } else {
+            openModal();
+        }
+    });
+    btnRefresh.addEventListener('click', fetchRates);
+    modalOverlay.addEventListener('click', function(e){
+        if (e.target === modalOverlay) closeModal();
+    });
+
+    // ── Init ──
+    loadList(function(){
+        fetchRates();
+        // Preload available currencies
+        fetch(BASE + '?api=available').then(function(r){ return r.json(); }).then(function(d){
+            if (d.ok) allAvailable = d.currencies;
+            renderRates(); // re-render with names
+        });
+    });
+})();
+</script>
+</body>
+</html>

@@ -123,12 +123,20 @@ and won't be offered again.
 ## 5. WebCar plugins
 
 The app can add companion web plugins (radio, games, AI assistant, fuel prices, weather,
-news…) as bookmarks. The plugin **catalog** lives in this repository at
-[`plugins/plugins.json`](plugins/plugins.json) and is fetched by the app from GitHub.
+news…) as bookmarks. All plugins are pure HTML/JS served from **GitHub Pages** at
+`https://elricdog.github.io/WebCar2/plugins/`, and the plugin **catalog** lives in this
+repository at [`plugins/plugins.json`](plugins/plugins.json).
 
 In the app, **Bookmarks → 🧩 Add WebCar plugin** fetches the catalog and adds any plugin
-as a bookmark with one tap. To publish a new plugin: add an entry to
-`plugins/plugins.json` with its title, icon and URL — no app update needed.
+as a bookmark with one tap. To publish a new plugin: drop a `.html` file in the
+`plugins/` folder and add an entry to `plugins/plugins.json` — no app update needed.
+
+The AI-powered plugins (Ask, Tasks, Quiz, News summaries, Paint image generation) have
+no backend: each one shows a 🤖 button that opens a settings dialog where the user
+enters their own AI engine — any OpenAI-compatible endpoint (URL + key + model) or a
+Google Gemini API key. The configuration is stored only on the device. Without a
+configured engine, the non-AI features of each plugin keep working and the AI features
+show a helpful message.
 
 ## 6. Permissions
 

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aparcament - WebCar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:#0a0a14;color:#E0E0E0;
+    display:flex;flex-direction:column;
+    user-select:none;-webkit-user-select:none;
+}
+.header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 16px;background:#10101e;border-bottom:1px solid #222;
+    min-height:40px;flex-shrink:0;
+}
+.header h1{font-size:clamp(1rem,3.5vw,1.3rem);color:#90CAF9;font-weight:700}
+.header-actions{display:flex;gap:6px}
+.header-btn{
+    padding:4px 10px;border-radius:14px;font-size:clamp(.6rem,1.8vw,.75rem);
+    font-weight:600;border:1px solid #444;background:transparent;color:#AAA;cursor:pointer;
+}
+.header-btn:active{background:#333}
+.content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;overflow-y:auto}
+
+/* Save button */
+.btn-save{
+    width:clamp(140px,40vw,200px);height:clamp(140px,40vw,200px);
+    border-radius:50%;border:4px solid #1565C0;
+    background:radial-gradient(circle,#1a237e 0%,#0a0a14 80%);
+    color:#64B5F6;font-size:clamp(2.5rem,8vw,4rem);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:transform .15s,box-shadow .15s;
+    box-shadow:0 0 30px rgba(21,101,192,.25);
+}
+.btn-save:active{transform:scale(.93);box-shadow:0 0 50px rgba(21,101,192,.5)}
+.btn-save.saved{border-color:#4CAF50;box-shadow:0 0 30px rgba(76,175,80,.3)}
+
+/* Note input */
+.note-input{
+    width:100%;max-width:320px;padding:10px 14px;border-radius:10px;
+    border:1px solid #444;background:#0a0a14;color:#fff;
+    font-size:clamp(.85rem,2.5vw,1rem);text-align:center;outline:none;
+}
+.note-input:focus{border-color:#64B5F6}
+.note-input::placeholder{color:#546E7A}
+
+/* Info card */
+.info-card{
+    background:linear-gradient(145deg,#141428,#0d0d1e);
+    border:1px solid #1e1e3a;border-radius:14px;
+    padding:16px 20px;width:100%;max-width:380px;
+    text-align:center;
+}
+.info-card .label{font-size:clamp(.7rem,2vw,.85rem);color:#546E7A;margin-bottom:4px}
+.info-card .value{font-size:clamp(.9rem,2.5vw,1.1rem);color:#E3F2FD;font-variant-numeric:tabular-nums}
+.info-card .value small{color:#78909C;font-size:.85em}
+.info-card .note-text{font-size:clamp(1rem,3vw,1.3rem);color:#FFD54F;font-weight:700;margin-top:6px}
+
+/* Navigate button */
+.btn-nav{
+    display:none;align-items:center;gap:8px;
+    padding:14px 28px;border-radius:12px;border:none;
+    background:#1565C0;color:#fff;font-size:clamp(.95rem,3vw,1.15rem);
+    font-weight:600;cursor:pointer;transition:background .15s;
+}
+.btn-nav:active{background:#0D47A1}
+.btn-nav.visible{display:flex}
+
+/* Delete */
+.btn-delete{
+    display:none;padding:10px 20px;border-radius:10px;border:1px solid #444;
+    background:transparent;color:#EF5350;font-size:clamp(.8rem,2.5vw,1rem);
+    cursor:pointer;
+}
+.btn-delete.visible{display:block}
+
+/* Distance bar */
+.distance-bar{
+    display:none;flex-direction:column;align-items:center;gap:6px;
+    width:100%;max-width:380px;
+}
+.distance-bar.visible{display:flex}
+.distance-bar .dist-value{font-size:clamp(1.8rem,6vw,2.8rem);color:#64B5F6;font-weight:700;font-variant-numeric:tabular-nums}
+.distance-bar .dist-label{font-size:clamp(.7rem,2vw,.85rem);color:#78909C}
+
+/* Compass arrow */
+.compass{
+    width:clamp(80px,22vw,120px);height:clamp(80px,22vw,120px);
+    display:none;position:relative;
+}
+.compass.visible{display:block}
+.compass svg{width:100%;height:100%;transition:transform .3s ease}
+
+/* Status */
+.status{font-size:clamp(.75rem,2vw,.9rem);color:#78909C;text-align:center;min-height:1.2em}
+
+/* Pulse animation */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulsing{animation:pulse 1.5s infinite}
+
+/* Timestamp */
+.timestamp{font-size:clamp(.65rem,1.8vw,.8rem);color:#455A64;text-align:center}
+
+/* History modal */
+.modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;z-index:100;
+}
+.modal-overlay.visible{display:flex}
+.modal{
+    background:#141428;border:1px solid #1e1e3a;border-radius:16px;
+    padding:20px;width:90%;max-width:400px;max-height:80vh;overflow-y:auto;
+}
+.modal h2{font-size:clamp(.9rem,2.5vw,1rem);color:#90CAF9;margin-bottom:12px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.modal-btn{padding:8px 18px;border-radius:10px;font-size:clamp(.75rem,2vw,.9rem);font-weight:600;border:none;cursor:pointer}
+.modal-btn.cancel{background:#333;color:#AAA}
+.hist-empty{color:#546E7A;font-size:clamp(.8rem,2.2vw,.9rem);text-align:center;padding:20px}
+.hist-item{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:10px;margin-bottom:6px;
+    background:rgba(255,255,255,.03);border:1px solid #1e1e3a;
+    cursor:pointer;transition:border-color .12s;
+}
+.hist-item:active{border-color:#1565C0}
+.hist-item .hi-num{font-size:clamp(.75rem,2vw,.9rem);color:#546E7A;min-width:20px;text-align:center}
+.hist-item .hi-body{flex:1;min-width:0}
+.hist-item .hi-note{font-size:clamp(.82rem,2.3vw,.95rem);color:#FFD54F;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-item .hi-coords{font-size:clamp(.6rem,1.6vw,.72rem);color:#78909C;font-variant-numeric:tabular-nums}
+.hist-item .hi-time{font-size:clamp(.55rem,1.4vw,.65rem);color:#455A64}
+.hist-item .hi-restore{
+    flex-shrink:0;padding:6px 10px;border-radius:8px;border:1px solid #1565C0;
+    background:transparent;color:#64B5F6;font-size:clamp(.65rem,1.8vw,.78rem);
+    cursor:pointer;font-weight:600;
+}
+.hist-item .hi-restore:active{background:#1565C0;color:#fff}
+
+/* ── On-screen keyboard for Android Auto ── */
+.aa-kbd-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.92);
+    display:none;flex-direction:column;z-index:200;
+}
+.aa-kbd-overlay.visible{display:flex}
+.aa-kbd-display{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:20px;
+}
+.aa-kbd-label{font-size:clamp(.9rem,2.5vw,1.1rem);color:#78909C;margin-bottom:10px}
+.aa-kbd-text{
+    width:90%;max-width:500px;min-height:56px;padding:14px 20px;
+    border-radius:14px;border:2px solid #64B5F6;background:#0d0d1e;
+    color:#FFD54F;font-size:clamp(1.2rem,4vw,1.6rem);font-weight:700;
+    text-align:center;word-break:break-all;
+}
+.aa-kbd-cursor{animation:blink 1s step-end infinite;color:#64B5F6}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.aa-kbd-board{
+    background:#10101e;border-top:2px solid #1e1e3a;
+    padding:10px 4px 16px;display:flex;flex-direction:column;gap:6px;
+    align-items:center;
+}
+.aa-kbd-row{display:flex;gap:5px;justify-content:center;width:100%;max-width:600px;padding:0 4px}
+.aa-key{
+    min-width:clamp(34px,8vw,50px);min-height:clamp(48px,10vw,62px);
+    border-radius:10px;border:1px solid #333;
+    background:linear-gradient(180deg,#1e1e3a,#141428);
+    color:#E0E0E0;font-size:clamp(.95rem,2.8vw,1.2rem);font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:4px 6px;transition:background .1s;
+}
+.aa-key:active{background:#1565C0;border-color:#64B5F6}
+.aa-key.wide{min-width:clamp(52px,12vw,80px)}
+.aa-key.space{flex:1;max-width:260px;min-width:100px}
+.aa-key.done{background:#1565C0;color:#fff;border-color:#1565C0;min-width:clamp(60px,14vw,90px);font-size:clamp(1rem,3vw,1.3rem)}
+.aa-key.done:active{background:#0D47A1}
+.aa-key.shift{color:#64B5F6}
+.aa-key.shift.active{background:#1565C0;color:#fff}
+.aa-key.bksp{color:#EF5350}
+body.aa-mode .note-input{
+    max-width:400px;padding:14px 18px;font-size:clamp(1rem,3vw,1.3rem);
+    min-height:56px;cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🅿️ Aparcament</h1>
+    <span class="status" id="status"></span>
+    <div class="header-actions">
+        <button class="header-btn" id="btnHistory">📜 Historial</button>
+    </div>
+</div>
+
+<div class="content">
+    <!-- Compass arrow -->
+    <div class="compass" id="compass">
+        <svg viewBox="0 0 100 100">
+            <defs>
+                <linearGradient id="arrowGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                    <stop offset="0%" stop-color="#64B5F6"/>
+                    <stop offset="100%" stop-color="#1565C0"/>
+                </linearGradient>
+            </defs>
+            <polygon id="arrow" points="50,10 65,70 50,58 35,70" fill="url(#arrowGrad)" stroke="#90CAF9" stroke-width="1.5"/>
+            <circle cx="50" cy="50" r="4" fill="#90CAF9"/>
+        </svg>
+    </div>
+
+    <!-- Distance -->
+    <div class="distance-bar" id="distBar">
+        <span class="dist-value" id="distValue">—</span>
+        <span class="dist-label">distància al cotxe</span>
+    </div>
+
+    <!-- Note input -->
+    <input class="note-input" id="noteInput" type="text" placeholder="Plaça / pis / nota (opcional)" maxlength="50">
+
+    <!-- Save button -->
+    <button class="btn-save" id="btnSave" title="Guardar posició">🅿️</button>
+
+    <!-- Info -->
+    <div class="info-card" id="infoCard" style="display:none">
+        <div class="label">Posició guardada</div>
+        <div class="note-text" id="savedNote"></div>
+        <div class="value" id="savedCoords"></div>
+        <div class="timestamp" id="savedTime"></div>
+    </div>
+
+    <!-- Navigate to Google Maps -->
+    <button class="btn-nav" id="btnNav">🧭 Navegar al cotxe</button>
+
+    <!-- Delete saved position -->
+    <button class="btn-delete" id="btnDelete">🗑️ Esborrar posició</button>
+</div>
+
+<!-- History modal -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h2>📜 Últimes posicions</h2>
+        <div id="histList"></div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" id="btnCloseHist">Tancar</button>
+        </div>
+    </div>
+</div>
+
+<!-- On-screen keyboard for Android Auto -->
+<div class="aa-kbd-overlay" id="aaKbdOverlay">
+    <div class="aa-kbd-display">
+        <div class="aa-kbd-label">Nota d'aparcament</div>
+        <div class="aa-kbd-text" id="aaKbdText"><span class="aa-kbd-cursor">|</span></div>
+    </div>
+    <div class="aa-kbd-board" id="aaKbdBoard"></div>
+</div>
+
+<script>
+(function(){
+    var STORAGE_KEY = 'webcar_parking_pos';
+    var HISTORY_KEY = 'webcar_parking_history';
+    var MAX_HISTORY = 10;
+    var btnSave   = document.getElementById('btnSave');
+    var btnNav    = document.getElementById('btnNav');
+    var btnDelete = document.getElementById('btnDelete');
+    var infoCard  = document.getElementById('infoCard');
+    var savedCoords = document.getElementById('savedCoords');
+    var savedTime = document.getElementById('savedTime');
+    var savedNoteEl = document.getElementById('savedNote');
+    var noteInput = document.getElementById('noteInput');
+    var statusEl  = document.getElementById('status');
+    var distBar   = document.getElementById('distBar');
+    var distValue = document.getElementById('distValue');
+    var compass   = document.getElementById('compass');
+    var arrowEl   = document.getElementById('arrow');
+    var btnHistory = document.getElementById('btnHistory');
+    var modalOverlay = document.getElementById('modalOverlay');
+    var histList  = document.getElementById('histList');
+    var watchId   = null;
+    var savedPos  = null;
+    var currentPos = null;
+    var deviceHeading = null;
+
+    function loadSaved() {
+        try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) { savedPos = JSON.parse(raw); return true; }
+        } catch(e) {}
+        return false;
+    }
+    function saveToDisk(lat, lng, note) {
+        savedPos = { lat: lat, lng: lng, ts: Date.now(), note: note || '' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPos));
+        addToHistory(savedPos);
+    }
+    function clearSaved() {
+        savedPos = null;
+        localStorage.removeItem(STORAGE_KEY);
+    }
+
+    // ── History ──
+    function loadHistory() {
+        try { var raw = localStorage.getItem(HISTORY_KEY); return raw ? JSON.parse(raw) : []; } catch(e) { return []; }
+    }
+    function saveHistory(list) {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    }
+    function addToHistory(pos) {
+        var hist = loadHistory();
+        hist.unshift({ lat: pos.lat, lng: pos.lng, ts: pos.ts, note: pos.note || '' });
+        if (hist.length > MAX_HISTORY) hist = hist.slice(0, MAX_HISTORY);
+        saveHistory(hist);
+    }
+    function restoreFromHistory(entry) {
+        savedPos = { lat: entry.lat, lng: entry.lng, ts: entry.ts, note: entry.note || '' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPos));
+        noteInput.value = savedPos.note;
+        closeModal();
+        showStatus('Posició restaurada!', false);
+        updateUI();
+        startWatch();
+    }
+
+    function showStatus(msg, pulsing) {
+        statusEl.textContent = msg;
+        statusEl.classList.toggle('pulsing', !!pulsing);
+    }
+
+    function formatCoords(lat, lng) {
+        return lat.toFixed(6) + ', ' + lng.toFixed(6);
+    }
+    function formatTime(ts) {
+        var d = new Date(ts);
+        var pad = function(n){ return n < 10 ? '0'+n : ''+n; };
+        return pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '/' + d.getFullYear() + ' ' +
+               pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    // Haversine distance in meters
+    function calcDistance(lat1, lng1, lat2, lng2) {
+        var R = 6371000;
+        var toRad = function(x){ return x * Math.PI / 180; };
+        var dLat = toRad(lat2 - lat1);
+        var dLng = toRad(lng2 - lng1);
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+                Math.cos(toRad(lat1))*Math.cos(toRad(lat2)) *
+                Math.sin(dLng/2)*Math.sin(dLng/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    // Bearing from current to saved
+    function calcBearing(lat1, lng1, lat2, lng2) {
+        var toRad = function(x){ return x * Math.PI / 180; };
+        var toDeg = function(x){ return x * 180 / Math.PI; };
+        var dLng = toRad(lng2 - lng1);
+        var y = Math.sin(dLng) * Math.cos(toRad(lat2));
+        var x = Math.cos(toRad(lat1))*Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(dLng);
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function formatDistance(m) {
+        if (m < 1000) return Math.round(m) + ' m';
+        return (m / 1000).toFixed(1) + ' km';
+    }
+
+    function updateUI() {
+        if (savedPos) {
+            btnSave.classList.add('saved');
+            btnSave.textContent = '✅';
+            infoCard.style.display = '';
+            savedCoords.textContent = formatCoords(savedPos.lat, savedPos.lng);
+            savedTime.textContent = formatTime(savedPos.ts);
+            if (savedPos.note) {
+                savedNoteEl.textContent = '📍 ' + savedPos.note;
+                savedNoteEl.style.display = '';
+            } else {
+                savedNoteEl.style.display = 'none';
+            }
+            noteInput.style.display = 'none';
+            btnNav.classList.add('visible');
+            btnDelete.classList.add('visible');
+
+            if (currentPos) {
+                var d = calcDistance(currentPos.lat, currentPos.lng, savedPos.lat, savedPos.lng);
+                distBar.classList.add('visible');
+                distValue.textContent = formatDistance(d);
+
+                // Update compass arrow
+                var bearing = calcBearing(currentPos.lat, currentPos.lng, savedPos.lat, savedPos.lng);
+                var rotation = bearing;
+                if (deviceHeading !== null) {
+                    rotation = bearing - deviceHeading;
+                }
+                compass.classList.add('visible');
+                arrowEl.parentElement.parentElement.querySelector('svg').style.transform = 'rotate(' + rotation + 'deg)';
+
+                if (d < 15) showStatus('Has arribat! 🎉', false);
+                else showStatus('Segueix la fletxa ↑', false);
+            }
+        } else {
+            btnSave.classList.remove('saved');
+            btnSave.textContent = '🅿️';
+            infoCard.style.display = 'none';
+            noteInput.style.display = '';
+            noteInput.value = '';
+            btnNav.classList.remove('visible');
+            btnDelete.classList.remove('visible');
+            distBar.classList.remove('visible');
+            compass.classList.remove('visible');
+            showStatus('Prem el botó per guardar', false);
+        }
+    }
+
+    // Save current position
+    btnSave.addEventListener('click', function(){
+        showStatus('Obtenint ubicació…', true);
+        var note = noteInput.value.trim();
+        navigator.geolocation.getCurrentPosition(function(pos){
+            saveToDisk(pos.coords.latitude, pos.coords.longitude, note);
+            showStatus('Posició guardada!', false);
+            updateUI();
+            startWatch();
+        }, function(err){
+            showStatus('Error GPS: ' + err.message, false);
+        }, { enableHighAccuracy: true, timeout: 15000 });
+    });
+
+    // Navigate with Google Maps
+    btnNav.addEventListener('click', function(){
+        if (!savedPos) return;
+        var url = 'https://www.google.com/maps/dir/?api=1&destination=' +
+                  savedPos.lat + ',' + savedPos.lng + '&travelmode=walking';
+        window.open(url, '_blank');
+    });
+
+    // Delete
+    btnDelete.addEventListener('click', function(){
+        if (confirm('Esborrar la posició guardada?')) {
+            clearSaved();
+            if (watchId) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+            updateUI();
+        }
+    });
+
+    // Watch current position for distance updates
+    function startWatch() {
+        if (watchId) return;
+        if (!savedPos) return;
+        watchId = navigator.geolocation.watchPosition(function(pos){
+            currentPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            updateUI();
+        }, function(){}, { enableHighAccuracy: true });
+    }
+
+    // Device orientation for compass
+    function initCompass() {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+            // iOS 13+
+            document.addEventListener('click', function iosPermission(){
+                DeviceOrientationEvent.requestPermission().then(function(state){
+                    if (state === 'granted') {
+                        window.addEventListener('deviceorientation', onOrientation);
+                    }
+                });
+                document.removeEventListener('click', iosPermission);
+            }, { once: true });
+        } else {
+            window.addEventListener('deviceorientation', onOrientation);
+        }
+    }
+    function onOrientation(e) {
+        if (e.webkitCompassHeading !== undefined) {
+            deviceHeading = e.webkitCompassHeading;
+        } else if (e.alpha !== null) {
+            deviceHeading = 360 - e.alpha;
+        }
+        if (savedPos && currentPos) updateUI();
+    }
+
+    // ── History modal ──
+    function openModal() {
+        var hist = loadHistory();
+        if (hist.length === 0) {
+            histList.innerHTML = '<div class="hist-empty">No hi ha posicions guardades</div>';
+        } else {
+            var html = '';
+            for (var i = 0; i < hist.length; i++) {
+                var h = hist[i];
+                html += '<div class="hist-item" data-idx="' + i + '">' +
+                    '<div class="hi-num">' + (i + 1) + '</div>' +
+                    '<div class="hi-body">' +
+                    (h.note ? '<div class="hi-note">📍 ' + esc(h.note) + '</div>' : '') +
+                    '<div class="hi-coords">' + formatCoords(h.lat, h.lng) + '</div>' +
+                    '<div class="hi-time">' + formatTime(h.ts) + '</div>' +
+                    '</div>' +
+                    '<button class="hi-restore" data-idx="' + i + '">Restaurar</button>' +
+                    '</div>';
+            }
+            histList.innerHTML = html;
+        }
+        modalOverlay.classList.add('visible');
+    }
+    function closeModal() { modalOverlay.classList.remove('visible'); }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    btnHistory.addEventListener('click', openModal);
+    document.getElementById('btnCloseHist').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', function(e) { if (e.target === modalOverlay) closeModal(); });
+    histList.addEventListener('click', function(e) {
+        var btn = e.target.closest('.hi-restore');
+        if (!btn) return;
+        var idx = parseInt(btn.getAttribute('data-idx'), 10);
+        var hist = loadHistory();
+        if (hist[idx]) restoreFromHistory(hist[idx]);
+    });
+
+    // ── On-screen keyboard for Android Auto ──
+    var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+    if (isAA) {
+        document.body.classList.add('aa-mode');
+        var kbdOverlay = document.getElementById('aaKbdOverlay');
+        var kbdTextEl  = document.getElementById('aaKbdText');
+        var kbdBoard   = document.getElementById('aaKbdBoard');
+        var kbdValue   = '';
+        var kbdShift   = false;
+        var KBD_MAX    = 50;
+
+        var rows = [
+            ['1','2','3','4','5','6','7','8','9','0'],
+            ['Q','W','E','R','T','Y','U','I','O','P'],
+            ['A','S','D','F','G','H','J','K','L'],
+            ['⇧','Z','X','C','V','B','N','M','⌫'],
+            ['-','/','.','ESPAI',',','✓']
+        ];
+
+        rows.forEach(function(row) {
+            var rowDiv = document.createElement('div');
+            rowDiv.className = 'aa-kbd-row';
+            row.forEach(function(key) {
+                var btn = document.createElement('button');
+                btn.className = 'aa-key';
+                btn.type = 'button';
+                if (key === 'ESPAI')    { btn.classList.add('space'); btn.textContent = 'espai'; }
+                else if (key === '✓')   { btn.classList.add('done');  btn.textContent = '✓'; }
+                else if (key === '⇧')   { btn.classList.add('wide','shift'); btn.textContent = '⇧'; }
+                else if (key === '⌫')   { btn.classList.add('wide','bksp');  btn.textContent = '⌫'; }
+                else                    { btn.textContent = key; }
+                btn.setAttribute('data-key', key);
+                rowDiv.appendChild(btn);
+            });
+            kbdBoard.appendChild(rowDiv);
+        });
+
+        // Show lowercase by default
+        var allInitKeys = kbdBoard.querySelectorAll('.aa-key');
+        for (var i = 0; i < allInitKeys.length; i++) {
+            var k = allInitKeys[i].getAttribute('data-key');
+            if (k.length === 1 && /[A-Z]/.test(k)) {
+                allInitKeys[i].textContent = k.toLowerCase();
+            }
+        }
+
+        function updateKbdDisplay() {
+            var d = document.createElement('span');
+            d.textContent = kbdValue;
+            kbdTextEl.innerHTML = d.innerHTML + '<span class="aa-kbd-cursor">|</span>';
+        }
+
+        kbdBoard.addEventListener('click', function(e) {
+            var btn = e.target.closest('.aa-key');
+            if (!btn) return;
+            var key = btn.getAttribute('data-key');
+
+            if (key === '✓') {
+                noteInput.value = kbdValue;
+                kbdOverlay.classList.remove('visible');
+                return;
+            }
+            if (key === '⇧') {
+                kbdShift = !kbdShift;
+                btn.classList.toggle('active', kbdShift);
+                var allKeys = kbdBoard.querySelectorAll('.aa-key');
+                for (var j = 0; j < allKeys.length; j++) {
+                    var kk = allKeys[j].getAttribute('data-key');
+                    if (kk.length === 1 && /[A-Z]/.test(kk)) {
+                        allKeys[j].textContent = kbdShift ? kk.toUpperCase() : kk.toLowerCase();
+                    }
+                }
+                return;
+            }
+            if (key === '⌫') {
+                kbdValue = kbdValue.slice(0, -1);
+            } else if (key === 'ESPAI') {
+                if (kbdValue.length < KBD_MAX) kbdValue += ' ';
+            } else {
+                if (kbdValue.length < KBD_MAX) {
+                    var ch = key;
+                    if (ch.length === 1 && /[A-Z]/.test(ch)) {
+                        ch = kbdShift ? ch.toUpperCase() : ch.toLowerCase();
+                    }
+                    kbdValue += ch;
+                }
+            }
+            updateKbdDisplay();
+        });
+
+        // Intercept tap on noteInput → open on-screen keyboard
+        noteInput.setAttribute('readonly', 'readonly');
+        noteInput.addEventListener('click', function() {
+            kbdValue = noteInput.value;
+            updateKbdDisplay();
+            kbdOverlay.classList.add('visible');
+        });
+    }
+
+    // Init
+    if (!navigator.geolocation) {
+        showStatus('GPS no disponible', false);
+        btnSave.disabled = true;
+    } else {
+        if (loadSaved()) {
+            startWatch();
+            initCompass();
+        }
+        updateUI();
+    }
+})();
+</script>
+</body>
+</html>

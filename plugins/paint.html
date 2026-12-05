@@ -1,0 +1,1023 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>WebCar Paint</title>
+<style>
+:root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #00b4d8;
+    --green: #00c853;
+    --text: #eee;
+    --text2: #aab;
+    --radius: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    height: 100%; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+}
+body { display: flex; flex-direction: column; }
+
+/* ===== PIN SCREEN ===== */
+.pin-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px;
+}
+.pin-screen h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); }
+.pin-dots {
+    display: flex; gap: 12px; margin: 8px 0;
+}
+.pin-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--text2);
+    background: transparent;
+    transition: background .15s, border-color .15s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+.pin-dot.wrong { background: #f44; border-color: #f44; animation: shake .4s; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+.pin-pad {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; width: 240px;
+}
+.pin-key {
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 12px;
+    font-size: 22px; font-weight: 600;
+    padding: 14px; cursor: pointer;
+    transition: background .1s, transform .1s;
+    text-align: center;
+}
+.pin-key:active { background: var(--card); transform: scale(0.93); }
+.pin-key.pin-del { font-size: 16px; }
+.pin-msg {
+    font-size: 12px; color: var(--text2);
+    min-height: 1.4em; text-align: center;
+}
+
+/* ===== APP (hidden until PIN ok) ===== */
+.app-content { display: none; flex-direction: column; flex: 1; height: 100%; }
+.app-content.visible { display: flex; }
+
+/* Header */
+.header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px;
+    background: #111128;
+    border-bottom: 1px solid #2a2a4a;
+    flex-shrink: 0; min-height: 36px;
+}
+.header h1 {
+    margin: 0; font-size: clamp(13px, 2.2vw, 18px);
+    white-space: nowrap;
+}
+.header-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.header-btn {
+    background: var(--surface); color: var(--text); border: 1px solid #334;
+    border-radius: 8px; padding: 4px 10px;
+    font-size: clamp(11px, 1.6vw, 14px); cursor: pointer;
+    white-space: nowrap; transition: background .15s;
+}
+.header-btn:hover, .header-btn:active { background: var(--card); }
+
+/* Toolbar */
+.toolbar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid #2a2a4a;
+    flex-shrink: 0;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.color-row { display: flex; gap: 3px; flex-shrink: 0; }
+.color-swatch {
+    width: 24px; height: 24px; min-width: 24px;
+    border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color .15s, transform .1s;
+}
+.color-swatch:active { transform: scale(0.9); }
+.color-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.color-swatch[data-color="#FFFFFF"] { border-color: #555; }
+.color-swatch[data-color="#FFFFFF"].active { border-color: #fff; }
+
+.tool-sep { width: 1px; height: 24px; background: #334; flex-shrink: 0; }
+
+.tool-btn {
+    background: var(--card); color: var(--text); border: 1px solid #334;
+    border-radius: 8px; padding: 3px 8px;
+    font-size: 14px; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+}
+.tool-btn.active { background: var(--accent); border-color: var(--accent); }
+
+#sizeSlider {
+    width: 60px; accent-color: var(--accent);
+    cursor: pointer;
+}
+.size-label {
+    font-size: 10px; color: var(--text2);
+    min-width: 28px; text-align: center;
+}
+
+/* Canvas area */
+.canvas-wrap {
+    flex: 1; position: relative;
+    background: #222;
+    overflow: hidden;
+    touch-action: none;
+}
+#drawCanvas {
+    display: block;
+    cursor: crosshair;
+}
+.canvas-loading {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; color: var(--text2);
+    z-index: 10;
+}
+.spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--surface); border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Generate bar */
+.gen-bar {
+    display: flex; gap: 6px; padding: 6px 8px;
+    background: #111128;
+    border-top: 1px solid #2a2a4a;
+    flex-shrink: 0; align-items: center;
+}
+#styleSelect {
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 18px;
+    padding: 7px 10px;
+    font-size: clamp(11px, 1.5vw, 13px);
+    outline: none; cursor: pointer;
+    flex-shrink: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2390CAF9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 22px;
+}
+#styleSelect:focus { border-color: var(--accent2); }
+#descInput {
+    flex: 1; min-width: 0;
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 18px;
+    padding: 7px 14px;
+    font-size: clamp(12px, 1.6vw, 14px);
+    outline: none;
+}
+#descInput::placeholder { color: var(--text2); }
+#descInput:focus { border-color: var(--accent2); }
+.btn-gen {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 18px; padding: 7px 14px;
+    font-size: clamp(12px, 1.6vw, 14px); cursor: pointer;
+    white-space: nowrap; font-weight: 600;
+    transition: background .15s, transform .1s;
+}
+.btn-gen:hover { background: #d1354f; }
+.btn-gen:active { transform: scale(0.95); }
+.btn-gen:disabled { background: #444; color: #888; cursor: default; }
+
+/* Footer */
+.footer {
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px 8px;
+    background: #111128;
+    border-top: 1px solid #2a2a4a;
+    flex-shrink: 0; gap: 8px;
+}
+.cost-info {
+    font-size: clamp(9px, 1.2vw, 11px);
+    color: #666; white-space: nowrap;
+}
+.cost-reset {
+    background: transparent; color: #666; border: 1px solid #333;
+    border-radius: 6px; padding: 2px 8px;
+    font-size: clamp(9px, 1.2vw, 11px); cursor: pointer;
+    transition: color .15s;
+}
+.cost-reset:hover { color: var(--text2); border-color: #555; }
+
+/* Modal */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 10px;
+}
+.modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px; width: 100%; max-width: 500px;
+    max-height: 90vh; overflow-y: auto;
+}
+.modal h3 { margin: 0 0 12px; font-size: clamp(14px, 2vw, 18px); }
+.modal label {
+    display: block; font-size: clamp(11px, 1.4vw, 13px);
+    color: var(--text2); margin: 8px 0 4px;
+}
+.modal input[type="text"], .modal input[type="email"] {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid #334; border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; outline: none;
+}
+.modal input:focus { border-color: var(--accent2); }
+.modal-actions {
+    display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;
+}
+.modal-btn {
+    flex: 1; min-width: 80px;
+    padding: 10px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all .15s;
+}
+.modal-btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #d1354f; }
+.btn-secondary { background: var(--accent2); color: #fff; }
+.btn-secondary:hover { background: #0098b8; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #00a844; }
+.btn-cancel { background: #333; color: #aaa; }
+.btn-cancel:hover { background: #444; }
+.btn-regen { background: #E65100; color: #fff; }
+.btn-regen:hover { background: #BF360C; }
+.modal-status {
+    margin-top: 8px; font-size: 12px; color: var(--text2);
+    text-align: center; min-height: 1.4em;
+}
+
+/* Result modal */
+.result-img {
+    width: 100%; border-radius: 10px;
+    background: #111; margin-bottom: 8px;
+}
+.result-text {
+    font-size: 12px; color: var(--text2);
+    margin-bottom: 8px; line-height: 1.3;
+}
+
+/* Email source selector */
+.email-src { display: flex; gap: 12px; margin: 8px 0; }
+.email-src label {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; color: var(--text); cursor: pointer;
+}
+.email-src input[type="radio"] { accent-color: var(--accent); }
+
+/* Hidden file input */
+#fileInput { display: none; }
+
+/* Responsive */
+@media (min-width: 600px) {
+    .header { padding: 8px 14px; }
+    .color-swatch { width: 28px; height: 28px; min-width: 28px; }
+    .modal { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<script src="webcar-ai-api.js"></script>
+
+<!-- ===== PIN SCREEN ===== -->
+<div class="pin-screen" id="pinScreen">
+    <h2>🔒 Introdueix el PIN</h2>
+    <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-pad">
+        <button class="pin-key" data-k="1">1</button>
+        <button class="pin-key" data-k="2">2</button>
+        <button class="pin-key" data-k="3">3</button>
+        <button class="pin-key" data-k="4">4</button>
+        <button class="pin-key" data-k="5">5</button>
+        <button class="pin-key" data-k="6">6</button>
+        <button class="pin-key" data-k="7">7</button>
+        <button class="pin-key" data-k="8">8</button>
+        <button class="pin-key" data-k="9">9</button>
+        <button class="pin-key" data-k="">&#8203;</button>
+        <button class="pin-key" data-k="0">0</button>
+        <button class="pin-key pin-del" data-k="del">⌫</button>
+    </div>
+    <div class="pin-msg" id="pinMsg"></div>
+</div>
+
+<!-- ===== APP CONTENT ===== -->
+<div class="app-content" id="appContent">
+
+<div class="header">
+    <h1>🎨 Paint</h1>
+    <div class="header-actions">
+        <button class="header-btn" id="btnUndo" title="Desfés">↩</button>
+        <button class="header-btn" id="btnRedo" title="Refés">↪</button>
+        <button class="header-btn" id="btnClear" title="Neteja">🗑️</button>
+        <button class="header-btn" id="btnLoad" title="Carregar imatge">📂</button>
+        <button class="header-btn" id="btnEmail" title="Enviar per email">📧</button>
+    </div>
+</div>
+
+<div class="toolbar" id="toolbar">
+    <div class="color-row" id="colorRow"></div>
+    <div class="tool-sep"></div>
+    <button class="tool-btn active" id="btnBrush" title="Pinzell">✏️</button>
+    <button class="tool-btn" id="btnEraser" title="Goma">🧹</button>
+    <div class="tool-sep"></div>
+    <input type="range" id="sizeSlider" min="1" max="40" value="4">
+    <span class="size-label" id="sizeLabel">4px</span>
+</div>
+
+<div class="canvas-wrap" id="canvasWrap">
+    <canvas id="drawCanvas"></canvas>
+    <div class="canvas-loading" id="canvasLoading" style="display:none">
+        <div class="spinner"></div>
+        <span>Generant imatge…</span>
+    </div>
+</div>
+
+<div class="gen-bar">
+    <select id="styleSelect" title="Estil">
+        <option value="photorealistic">📷 Foto</option>
+        <option value="illustration" selected>🎨 Ilustració</option>
+        <option value="cartoon">🤪 Cartoon</option>
+        <option value="watercolor">💧 Aquarel·la</option>
+        <option value="oilpainting">🖌️ Oli</option>
+        <option value="pixelart">👾 Pixel</option>
+        <option value="anime">⛩️ Anime</option>
+        <option value="sketch">✏️ Llapis</option>
+        <option value="3d">🧊 3D</option>
+    </select>
+    <input type="text" id="descInput" placeholder="Descripció opcional…" autocomplete="off">
+    <button class="btn-gen" id="btnGenerate">🤖 Genera</button>
+</div>
+
+<div class="footer">
+    <span class="cost-info" id="costInfo">💰 $0.0000 / Σ $0.0000</span>
+    <button class="cost-reset" id="costReset" title="Reset total">↺</button>
+</div>
+
+<!-- Hidden file input for loading images -->
+<input type="file" id="fileInput" accept="image/*">
+
+</div><!-- /app-content -->
+
+<!-- Result Modal -->
+<div class="modal-overlay" id="resultModal" style="display:none">
+    <div class="modal">
+        <h3>🖼️ Imatge generada</h3>
+        <img class="result-img" id="resultImage" alt="Generated">
+        <div class="result-text" id="resultText"></div>
+        <div class="modal-actions">
+            <button class="modal-btn btn-green" id="btnResultSave">💾 Desar</button>
+            <button class="modal-btn btn-secondary" id="btnResultShare">📤 Compartir</button>
+            <button class="modal-btn btn-primary" id="btnResultEdit">✏️ Editar</button>
+            <button class="modal-btn btn-regen" id="btnResultRegen">🔄 Altra</button>
+            <button class="modal-btn btn-cancel" id="btnResultClose">Tanca</button>
+        </div>
+    </div>
+</div>
+
+<!-- Email Modal -->
+<div class="modal-overlay" id="emailModal" style="display:none">
+    <div class="modal">
+        <h3>📧 Enviar per email</h3>
+        <div class="email-src" id="emailSrcDiv">
+            <label><input type="radio" name="emailSrc" value="drawing" checked> Dibuix</label>
+            <label id="emailSrcGenLabel" style="display:none"><input type="radio" name="emailSrc" value="generated"> Imatge generada</label>
+        </div>
+        <label>Destinataris (separats per coma):</label>
+        <input type="text" id="emailTo" placeholder="email@example.com, …">
+        <label>Assumpte:</label>
+        <input type="text" id="emailSubject" value="Dibuix WebCar Paint">
+        <div class="modal-actions">
+            <button class="modal-btn btn-primary" id="btnSendEmail">📤 Enviar</button>
+            <button class="modal-btn btn-cancel" id="btnEmailCancel">Cancel·lar</button>
+        </div>
+        <div class="modal-status" id="emailStatus"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // ============================================================
+    // PIN GATE — code 3517, 60-min session via localStorage
+    // ============================================================
+    var CORRECT_PIN = '3517';
+    var PIN_SESSION_KEY = 'webcar_pin_ts';
+    var PIN_SESSION_MS = 60 * 60 * 1000; // 60 min
+
+    var pinScreen = document.getElementById('pinScreen');
+    var pinDots   = document.getElementById('pinDots').children;
+    var pinMsg    = document.getElementById('pinMsg');
+    var appContent= document.getElementById('appContent');
+    var pinEntry  = '';
+
+    function isPinSessionValid() {
+        var ts = parseInt(localStorage.getItem(PIN_SESSION_KEY) || '0', 10);
+        return (Date.now() - ts) < PIN_SESSION_MS;
+    }
+    function isPinDisabled() { return new URLSearchParams(location.search).get('PINSecurity') === '0'; }
+
+    function grantAccess() {
+        localStorage.setItem(PIN_SESSION_KEY, Date.now().toString());
+        pinScreen.style.display = 'none';
+        appContent.classList.add('visible');
+        initApp();
+    }
+
+    if (isPinDisabled() || isPinSessionValid()) {
+        grantAccess();
+    } else {
+        var keys = document.querySelectorAll('.pin-key');
+        for (var i = 0; i < keys.length; i++) {
+            keys[i].addEventListener('click', handlePinKey);
+        }
+    }
+
+    function handlePinKey(e) {
+        var k = e.currentTarget.getAttribute('data-k');
+        if (k === '') return;
+        if (k === 'del') {
+            pinEntry = pinEntry.slice(0, -1);
+            updatePinDots();
+            return;
+        }
+        if (pinEntry.length >= 4) return;
+        pinEntry += k;
+        updatePinDots();
+
+        if (pinEntry.length === 4) {
+            if (pinEntry === CORRECT_PIN) {
+                for (var j = 0; j < pinDots.length; j++) { pinDots[j].style.borderColor = pinDots[j].style.background = '#00c853'; }
+                setTimeout(grantAccess, 250);
+            } else {
+                for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.add('wrong');
+                pinMsg.textContent = 'PIN incorrecte';
+                setTimeout(function() {
+                    pinEntry = '';
+                    updatePinDots();
+                    for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.remove('wrong');
+                    pinMsg.textContent = '';
+                }, 600);
+            }
+        }
+    }
+
+    function updatePinDots() {
+        for (var i = 0; i < pinDots.length; i++) {
+            if (i < pinEntry.length) pinDots[i].classList.add('filled');
+            else pinDots[i].classList.remove('filled');
+            pinDots[i].style.borderColor = '';
+            pinDots[i].style.background = '';
+        }
+    }
+
+    // ============================================================
+    // MAIN APP
+    // ============================================================
+    var appInited = false;
+    function initApp() {
+        if (appInited) return;
+        appInited = true;
+
+        var BASE = location.href.split('?')[0];
+
+        // === DOM refs ===
+        var canvasWrap   = document.getElementById('canvasWrap');
+        var canvas       = document.getElementById('drawCanvas');
+        var ctx          = canvas.getContext('2d');
+        var canvasLoading= document.getElementById('canvasLoading');
+        var descInput    = document.getElementById('descInput');
+        var styleSelect  = document.getElementById('styleSelect');
+        var btnGenerate  = document.getElementById('btnGenerate');
+        var btnUndo      = document.getElementById('btnUndo');
+        var btnRedo      = document.getElementById('btnRedo');
+        var btnClear     = document.getElementById('btnClear');
+        var btnLoad      = document.getElementById('btnLoad');
+        var btnEmail     = document.getElementById('btnEmail');
+        var btnBrush     = document.getElementById('btnBrush');
+        var btnEraser    = document.getElementById('btnEraser');
+        var sizeSlider   = document.getElementById('sizeSlider');
+        var sizeLabel    = document.getElementById('sizeLabel');
+        var costInfoEl   = document.getElementById('costInfo');
+        var costResetBtn = document.getElementById('costReset');
+        var fileInput    = document.getElementById('fileInput');
+
+        // Result modal
+        var resultModal    = document.getElementById('resultModal');
+        var resultImage    = document.getElementById('resultImage');
+        var resultText     = document.getElementById('resultText');
+        var btnResultSave  = document.getElementById('btnResultSave');
+        var btnResultShare = document.getElementById('btnResultShare');
+        var btnResultEdit  = document.getElementById('btnResultEdit');
+        var btnResultRegen = document.getElementById('btnResultRegen');
+        var btnResultClose = document.getElementById('btnResultClose');
+
+        // Email modal
+        var emailModal   = document.getElementById('emailModal');
+        var emailTo      = document.getElementById('emailTo');
+        var emailSubject = document.getElementById('emailSubject');
+        var emailSrcGenLabel = document.getElementById('emailSrcGenLabel');
+        var emailStatus  = document.getElementById('emailStatus');
+        var btnSendEmail = document.getElementById('btnSendEmail');
+        var btnEmailCancel = document.getElementById('btnEmailCancel');
+
+        // === State ===
+        var drawing = false;
+        var currentColor = '#000000';
+        var brushSize = 4;
+        var isEraser = false;
+        var undoStack = [];
+        var redoStack = [];
+        var MAX_UNDO = 30;
+        var lastX = 0, lastY = 0;
+        var generatedImageData = null;
+        var canvasBackup = null; // persistent backup to survive overlays
+
+        var COLORS = [
+            '#000000','#FFFFFF','#FF0000','#FF6600','#FFCC00','#00CC00',
+            '#00AAFF','#0000FF','#9900FF','#FF69B4','#8B4513','#808080'
+        ];
+
+        // Gemini 2.5 Flash Image pricing
+        var COST_INPUT  = 0.15 / 1000000;
+        var COST_OUTPUT = 0.60 / 1000000;
+        var totalCost = parseFloat(localStorage.getItem('paint_total_cost') || '0');
+        var lastCost = 0;
+
+        // === Init ===
+        buildColorPalette();
+        resizeCanvas();
+        updateCostUI();
+
+        var savedEmail = localStorage.getItem('paint_email_to') || '';
+        emailTo.value = savedEmail;
+
+        window.addEventListener('resize', function() {
+            backupCanvas();
+            resizeCanvas();
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) backupCanvas();
+            else restoreCanvas();
+        });
+
+        // Header buttons
+        btnUndo.addEventListener('click', undo);
+        btnRedo.addEventListener('click', redo);
+        btnClear.addEventListener('click', clearCanvas);
+        btnLoad.addEventListener('click', function() { fileInput.click(); });
+        btnEmail.addEventListener('click', function() { openEmailModal(false); });
+        costResetBtn.addEventListener('click', resetCost);
+
+        // File input — load image to canvas
+        fileInput.addEventListener('change', function(e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                var img = new Image();
+                img.onload = function() {
+                    saveUndo();
+                    var cw = canvas.width, ch = canvas.height;
+                    var scale = Math.min(cw / img.width, ch / img.height, 1);
+                    var dw = img.width * scale, dh = img.height * scale;
+                    var dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, cw, ch);
+                    ctx.drawImage(img, dx, dy, dw, dh);
+                    backupCanvas();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            fileInput.value = '';
+        });
+
+        // Tools
+        btnBrush.addEventListener('click', function() { isEraser = false; btnBrush.classList.add('active'); btnEraser.classList.remove('active'); });
+        btnEraser.addEventListener('click', function() { isEraser = true; btnEraser.classList.add('active'); btnBrush.classList.remove('active'); });
+        sizeSlider.addEventListener('input', function() { brushSize = parseInt(this.value); sizeLabel.textContent = brushSize + 'px'; });
+
+        // Generate
+        btnGenerate.addEventListener('click', generateImage);
+
+        // Result modal
+        btnResultClose.addEventListener('click', function() { resultModal.style.display = 'none'; restoreCanvas(); });
+        btnResultSave.addEventListener('click', saveGeneratedImage);
+        btnResultShare.addEventListener('click', shareGeneratedImage);
+        btnResultEdit.addEventListener('click', loadGeneratedToCanvas);
+        btnResultRegen.addEventListener('click', regenerateImage);
+
+        // Email modal
+        btnSendEmail.addEventListener('click', sendEmail);
+        btnEmailCancel.addEventListener('click', function() { emailModal.style.display = 'none'; restoreCanvas(); });
+
+        // Canvas events — touch
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+        canvas.addEventListener('touchcancel', endDraw);
+
+        // Canvas events — mouse
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('mouseleave', endDraw);
+
+        // === Canvas backup/restore ===
+        function backupCanvas() {
+            if (canvas.width > 0 && canvas.height > 0) {
+                canvasBackup = canvas.toDataURL('image/png');
+            }
+        }
+
+        function restoreCanvas() {
+            if (!canvasBackup) return;
+            var img = new Image();
+            img.onload = function() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+            };
+            img.src = canvasBackup;
+        }
+
+        // === Color palette ===
+        function buildColorPalette() {
+            var row = document.getElementById('colorRow');
+            for (var i = 0; i < COLORS.length; i++) {
+                var s = document.createElement('span');
+                s.className = 'color-swatch' + (COLORS[i] === currentColor ? ' active' : '');
+                s.setAttribute('data-color', COLORS[i]);
+                s.style.background = COLORS[i];
+                s.addEventListener('click', pickColor);
+                row.appendChild(s);
+            }
+        }
+
+        function pickColor(e) {
+            var c = e.target.getAttribute('data-color');
+            currentColor = c;
+            isEraser = false;
+            btnBrush.classList.add('active');
+            btnEraser.classList.remove('active');
+            document.querySelectorAll('.color-swatch').forEach(function(s) { s.classList.remove('active'); });
+            e.target.classList.add('active');
+        }
+
+        // === Canvas size ===
+        function resizeCanvas() {
+            var rect = canvasWrap.getBoundingClientRect();
+            var w = Math.floor(rect.width);
+            var h = Math.floor(rect.height);
+            if (w === 0 || h === 0) return;
+            if (canvas.width === w && canvas.height === h) return;
+            // Skip resize when only height shrinks (soft keyboard appearing)
+            if (canvas.width > 0 && canvas.width === w && h < canvas.height) return;
+
+            var temp = document.createElement('canvas');
+            temp.width = canvas.width;
+            temp.height = canvas.height;
+            if (temp.width > 0 && temp.height > 0) {
+                temp.getContext('2d').drawImage(canvas, 0, 0);
+            }
+
+            canvas.width = w;
+            canvas.height = h;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            if (temp.width > 0 && temp.height > 0) {
+                ctx.drawImage(temp, 0, 0);
+            }
+            backupCanvas();
+        }
+
+        // === Drawing ===
+        function getPos(e) {
+            var rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            }
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function startDraw(e) {
+            e.preventDefault();
+            drawing = true;
+            saveUndo();
+            var pos = getPos(e);
+            lastX = pos.x; lastY = pos.y;
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = brushSize;
+            ctx.strokeStyle = isEraser ? '#ffffff' : currentColor;
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(lastX + 0.1, lastY + 0.1);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            var pos = getPos(e);
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = brushSize;
+            ctx.strokeStyle = isEraser ? '#ffffff' : currentColor;
+
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+
+            lastX = pos.x; lastY = pos.y;
+        }
+
+        function endDraw() {
+            if (!drawing) return;
+            drawing = false;
+            ctx.beginPath();
+            backupCanvas();
+        }
+
+        // === Undo / Clear ===
+        function saveUndo() {
+            undoStack.push(canvas.toDataURL('image/png'));
+            if (undoStack.length > MAX_UNDO) undoStack.shift();
+            redoStack = [];
+        }
+
+        function undo() {
+            if (undoStack.length === 0) return;
+            redoStack.push(canvas.toDataURL('image/png'));
+            var data = undoStack.pop();
+            var img = new Image();
+            img.onload = function() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                backupCanvas();
+            };
+            img.src = data;
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            undoStack.push(canvas.toDataURL('image/png'));
+            var data = redoStack.pop();
+            var img = new Image();
+            img.onload = function() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                backupCanvas();
+            };
+            img.src = data;
+        }
+
+        function clearCanvas() {
+            saveUndo();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            backupCanvas();
+        }
+
+        // === Generate image ===
+        async function generateImage() {
+            backupCanvas();
+            var imageData = canvas.toDataURL('image/png');
+            var desc = descInput.value.trim();
+
+            btnGenerate.disabled = true;
+            btnGenerate.textContent = '⏳ Generant…';
+            canvasLoading.style.display = 'flex';
+
+            try {
+                var fd = new FormData();
+                fd.append('image', imageData);
+                fd.append('desc', desc);
+                fd.append('style', styleSelect.value);
+
+                var r = await fetch(BASE + '?api=generate', { method: 'POST', body: fd });
+                var data = await r.json();
+
+                canvasLoading.style.display = 'none';
+                btnGenerate.disabled = false;
+                btnGenerate.textContent = '🤖 Genera';
+                restoreCanvas();
+
+                if (data.ok) {
+                    if (data.usage) trackCost(data.usage);
+
+                    if (data.image) {
+                        generatedImageData = data.image;
+                        resultImage.src = data.image;
+                        resultText.textContent = data.text || '';
+                        resultModal.style.display = 'flex';
+                    } else if (data.text) {
+                        alert(data.text);
+                    } else {
+                        alert('Gemini no ha generat cap imatge.');
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown'));
+                }
+            } catch (e) {
+                canvasLoading.style.display = 'none';
+                btnGenerate.disabled = false;
+                btnGenerate.textContent = '🤖 Genera';
+                restoreCanvas();
+                alert('Error de connexió');
+            }
+        }
+
+        // === Load generated image into canvas for editing ===
+        function loadGeneratedToCanvas() {
+            if (!generatedImageData) return;
+            resultModal.style.display = 'none';
+            var img = new Image();
+            img.onload = function() {
+                saveUndo();
+                var cw = canvas.width, ch = canvas.height;
+                var scale = Math.min(cw / img.width, ch / img.height, 1);
+                var dw = img.width * scale, dh = img.height * scale;
+                var dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.drawImage(img, dx, dy, dw, dh);
+                backupCanvas();
+            };
+            img.src = generatedImageData;
+        }
+
+        // === Regenerate with same prompt ===
+        function regenerateImage() {
+            resultModal.style.display = 'none';
+            restoreCanvas();
+            generateImage();
+        }
+
+        // === Save generated image to device ===
+        function saveGeneratedImage() {
+            if (!generatedImageData) return;
+            var a = document.createElement('a');
+            a.href = generatedImageData;
+            a.download = 'webcar_paint_' + Date.now() + '.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // === Share generated image via Web Share API ===
+        async function shareGeneratedImage() {
+            if (!generatedImageData) return;
+            try {
+                var resp = await fetch(generatedImageData);
+                var blob = await resp.blob();
+                var file = new File([blob], 'webcar_paint.png', { type: blob.type });
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: 'WebCar Paint',
+                        text: 'Imatge generada amb WebCar Paint',
+                        files: [file]
+                    });
+                } else {
+                    saveGeneratedImage();
+                }
+            } catch (e) {
+                if (e.name !== 'AbortError') saveGeneratedImage();
+            }
+        }
+
+        // === Email ===
+        function openEmailModal(selectGenerated) {
+            backupCanvas();
+            if (generatedImageData) {
+                emailSrcGenLabel.style.display = '';
+            } else {
+                emailSrcGenLabel.style.display = 'none';
+                document.querySelector('input[name="emailSrc"][value="drawing"]').checked = true;
+            }
+
+            if (selectGenerated && generatedImageData) {
+                document.querySelector('input[name="emailSrc"][value="generated"]').checked = true;
+            }
+
+            emailStatus.textContent = '';
+            emailModal.style.display = 'flex';
+            emailTo.focus();
+        }
+
+        async function sendEmail() {
+            var to = emailTo.value.trim();
+            var subject = emailSubject.value.trim() || 'Dibuix WebCar Paint';
+            if (!to) { emailStatus.textContent = '⚠ Introdueix almenys un email'; return; }
+
+            var src = document.querySelector('input[name="emailSrc"]:checked').value;
+            var imgData;
+            if (src === 'generated' && generatedImageData) {
+                imgData = generatedImageData;
+            } else {
+                imgData = canvasBackup || canvas.toDataURL('image/png');
+            }
+
+            localStorage.setItem('paint_email_to', to);
+
+            emailStatus.textContent = '📤 Enviant…';
+            btnSendEmail.disabled = true;
+
+            try {
+                var fd = new FormData();
+                fd.append('to', to);
+                fd.append('subject', subject);
+                fd.append('image', imgData);
+
+                var r = await fetch(BASE + '?api=email', { method: 'POST', body: fd });
+                var data = await r.json();
+
+                btnSendEmail.disabled = false;
+
+                if (data.ok) {
+                    emailStatus.textContent = '✅ Enviat a ' + data.sent + ' destinatari' + (data.sent > 1 ? 's' : '');
+                    setTimeout(function() {
+                        emailModal.style.display = 'none';
+                        restoreCanvas();
+                    }, 1500);
+                } else {
+                    emailStatus.textContent = '⚠ ' + (data.error || 'Error');
+                }
+            } catch (e) {
+                btnSendEmail.disabled = false;
+                emailStatus.textContent = '⚠ Error de connexió';
+            }
+        }
+
+        // === Cost tracking ===
+        function trackCost(usage) {
+            if (!usage) return;
+            lastCost = (usage.input || 0) * COST_INPUT + (usage.output || 0) * COST_OUTPUT;
+            totalCost += lastCost;
+            localStorage.setItem('paint_total_cost', totalCost.toString());
+            updateCostUI();
+        }
+        function updateCostUI() {
+            costInfoEl.textContent = '💰 ' + formatCost(lastCost) + ' / Σ ' + formatCost(totalCost);
+        }
+        function formatCost(c) {
+            if (c < 0.01) return (c * 100).toFixed(4) + '¢';
+            return '$' + c.toFixed(4);
+        }
+        function resetCost() {
+            totalCost = 0; lastCost = 0;
+            localStorage.setItem('paint_total_cost', '0');
+            updateCostUI();
+        }
+
+    } // end initApp
+
+})();
+</script>
+
+</body>
+</html>

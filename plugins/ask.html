@@ -1,0 +1,1496 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>WebCar Ask</title>
+<style>
+:root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #00b4d8;
+    --green: #00c853;
+    --text: #eee;
+    --text2: #aab;
+    --radius: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    /* dvh adapts to the visible viewport (mobile browser chrome aware) */
+    height: 100vh; height: 100dvh; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+}
+body { display: flex; flex-direction: column; }
+
+/* ===== PIN SCREEN ===== */
+.pin-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px;
+}
+.pin-screen h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); }
+.pin-dots {
+    display: flex; gap: 12px; margin: 8px 0;
+}
+.pin-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--text2);
+    background: transparent;
+    transition: background .15s, border-color .15s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+.pin-dot.wrong { background: #f44; border-color: #f44; animation: shake .4s; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+.pin-pad {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; width: min(300px, 90vw);
+}
+.pin-key {
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 12px;
+    font-size: 24px; font-weight: 600;
+    padding: 14px; cursor: pointer;
+    min-height: 60px;
+    transition: background .1s, transform .1s;
+    text-align: center;
+}
+.pin-key:active { background: var(--card); transform: scale(0.93); }
+.pin-key.pin-del { font-size: 16px; }
+.pin-msg {
+    font-size: 12px; color: var(--text2);
+    min-height: 1.4em; text-align: center;
+}
+
+/* Engine selection screen */
+.engine-screen {
+    display: none; flex: 1;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; padding: 20px;
+}
+.engine-screen.visible { display: flex; }
+.engine-screen h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); color: var(--text); }
+.engine-cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.engine-card {
+    background: var(--surface); border: 2px solid #334;
+    border-radius: 16px; padding: 20px 16px;
+    cursor: pointer; text-align: center;
+    transition: all .2s; min-width: 120px; flex: 1 1 120px; max-width: 200px;
+}
+.engine-card:hover { border-color: var(--accent2); background: #1a1a3a; }
+.engine-card:active { transform: scale(0.96); }
+.engine-card .engine-icon { font-size: 40px; margin-bottom: 10px; }
+.engine-card .engine-name { font-size: 16px; font-weight: 700; color: var(--text); }
+.engine-card .engine-desc { font-size: 11px; color: var(--text2); margin-top: 6px; }
+
+/* ===== APP (hidden until PIN ok) ===== */
+.app-content { display: none; flex-direction: column; flex: 1; height: 100%; }
+.app-content.visible { display: flex; }
+
+/* Header — wraps on narrow screens so every control stays visible */
+.header {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #111128;
+    border-bottom: 1px solid #2a2a4a;
+    flex-shrink: 0;
+    min-height: 36px;
+}
+.header h1 {
+    margin: 0; font-size: clamp(13px, 2.2vw, 18px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 0 1 auto; min-width: 0;
+}
+.header-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: center; }
+.header-btn {
+    background: var(--surface); color: var(--text); border: 1px solid #334;
+    border-radius: 10px; padding: 8px 12px;
+    min-height: 40px;
+    font-size: clamp(12px, 1.6vw, 14px); cursor: pointer;
+    white-space: nowrap; transition: background .15s;
+}
+.header-btn:hover, .header-btn:active { background: var(--card); }
+
+/* Chat area */
+.chat-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+}
+
+.msg {
+    max-width: 85%; padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: clamp(13px, 1.8vw, 15px);
+    line-height: 1.45;
+    word-wrap: break-word;
+    animation: msgIn .25s ease-out;
+}
+@keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.msg-user {
+    align-self: flex-end;
+    background: var(--accent); color: #fff;
+    border-bottom-right-radius: 4px;
+}
+.msg-ai {
+    align-self: flex-start;
+    background: var(--card); color: var(--text);
+    border-bottom-left-radius: 4px;
+}
+.msg-ai .msg-text { white-space: normal; }
+
+/* Markdown rendering inside AI messages */
+.msg-ai .msg-text > *:first-child { margin-top: 0; }
+.msg-ai .msg-text > *:last-child { margin-bottom: 0; }
+.msg-ai .msg-text p { margin: 6px 0; }
+.msg-ai .msg-text .md-h { margin: 10px 0 4px; line-height: 1.3; color: var(--text); }
+.msg-ai .msg-text .md-h1 { font-size: 1.2em; }
+.msg-ai .msg-text .md-h2 { font-size: 1.1em; }
+.msg-ai .msg-text .md-h3, .msg-ai .msg-text .md-h4 { font-size: 1em; }
+.msg-ai .msg-text .md-ul, .msg-ai .msg-text .md-ol {
+    margin: 6px 0; padding-left: 22px;
+}
+.msg-ai .msg-text .md-ul li, .msg-ai .msg-text .md-ol li { margin: 3px 0; }
+.msg-ai .msg-text .md-code {
+    background: rgba(255,255,255,.1);
+    border-radius: 4px; padding: 1px 5px;
+    font-family: 'Consolas', 'Menlo', monospace;
+    font-size: .9em; color: #8fd4ff;
+    word-break: break-word;
+}
+.msg-ai .msg-text .md-pre {
+    background: #0a0a1a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 8px 0;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+.msg-ai .msg-text .md-pre code {
+    font-family: 'Consolas', 'Menlo', monospace;
+    font-size: .85em; color: #d8e8ff;
+    white-space: pre; display: block;
+    line-height: 1.45;
+}
+.msg-ai .msg-text .md-quote {
+    margin: 6px 0; padding: 4px 12px;
+    border-left: 3px solid var(--accent2);
+    color: var(--text2);
+}
+.msg-ai .msg-text .md-hr {
+    border: none; border-top: 1px solid #3a3a5a;
+    margin: 10px 0;
+}
+.msg-ai .msg-text a { color: var(--accent2); text-decoration: underline; word-break: break-all; }
+.msg-ai .msg-text strong { font-weight: 700; }
+.msg-ai .msg-text del { opacity: .7; }
+
+/* Message action bar (copy / share / read aloud) */
+.msg-actions {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 8px; padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+.msg-action-btn {
+    background: rgba(255,255,255,.08); color: var(--text);
+    border: 1px solid #334; border-radius: 14px;
+    padding: 6px 12px; min-height: 36px;
+    font-size: clamp(11px, 1.4vw, 13px);
+    cursor: pointer; transition: background .15s;
+    white-space: nowrap;
+}
+.msg-action-btn:hover, .msg-action-btn:active { background: var(--card); }
+body.aa-mode .msg-action-btn { min-height: 44px; padding: 8px 16px; font-size: .95rem; }
+.msg-thinking {
+    align-self: flex-start;
+    background: var(--card); color: var(--text2);
+    font-style: italic;
+}
+.thinking-dots::after {
+    content: '';
+    animation: dots 1.4s steps(4, end) infinite;
+}
+@keyframes dots {
+    0%  { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+}
+
+/* Voice input area */
+.input-area {
+    flex-shrink: 0;
+    background: #111128;
+    border-top: 1px solid #2a2a4a;
+    padding: 8px;
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+}
+.input-row {
+    display: flex; gap: 8px; width: 100%; max-width: 600px; align-items: center;
+}
+#textInput {
+    flex: 1; min-width: 0;
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 24px;
+    padding: 12px 16px;
+    min-height: 48px;
+    font-size: 16px; /* >=16px prevents iOS zoom-on-focus */
+    outline: none;
+    transition: border-color .15s;
+}
+#textInput:focus { border-color: var(--accent2); }
+#textInput::placeholder { color: var(--text2); }
+
+.btn-voice {
+    width: 56px; height: 56px; min-width: 56px;
+    border-radius: 50%; border: none;
+    background: var(--accent); color: #fff;
+    font-size: 24px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+    position: relative;
+}
+.btn-voice:active { transform: scale(0.92); }
+.btn-voice.listening {
+    background: #c62828;
+    animation: pulse 1.2s infinite;
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(233,69,96,0.6); }
+    50%      { box-shadow: 0 0 0 18px rgba(233,69,96,0); }
+}
+
+.btn-send {
+    width: 56px; height: 56px; min-width: 56px;
+    border-radius: 50%; border: none;
+    background: var(--accent2); color: #fff;
+    font-size: 24px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+}
+.btn-send:active { transform: scale(0.92); }
+.btn-send:disabled { background: #334; color: #667; cursor: default; }
+
+.voice-status {
+    font-size: clamp(10px, 1.3vw, 12px);
+    color: var(--text2); min-height: 1em;
+    text-align: center;
+}
+
+/* Footer cost */
+.footer {
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px 8px;
+    background: #111128;
+    border-top: 1px solid #2a2a4a;
+    flex-shrink: 0;
+    gap: 8px;
+}
+.cost-info {
+    font-size: clamp(10px, 1.2vw, 12px);
+    color: #666; white-space: nowrap;
+}
+.cost-reset {
+    background: transparent; color: #666; border: 1px solid #333;
+    border-radius: 8px; padding: 6px 12px;
+    min-height: 34px;
+    font-size: clamp(10px, 1.2vw, 12px); cursor: pointer;
+    transition: color .15s;
+}
+.cost-reset:hover { color: var(--text2); border-color: #555; }
+
+/* Welcome screen */
+.welcome {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 12px; padding: 20px;
+    color: var(--text2);
+}
+.welcome-icon { font-size: clamp(48px, 10vw, 80px); }
+.welcome-title {
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 700; color: var(--text);
+}
+.welcome-sub {
+    font-size: clamp(12px, 1.8vw, 15px);
+    max-width: 400px; line-height: 1.4;
+}
+.suggestion-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; max-width: 500px; margin-top: 8px;
+}
+.chip {
+    background: var(--card); color: var(--text);
+    border: 1px solid #334; border-radius: 20px;
+    padding: 10px 16px; min-height: 42px;
+    font-size: clamp(12px, 1.4vw, 14px);
+    cursor: pointer; transition: all .15s;
+}
+.chip:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Drag-scroll */
+.chat-area.dragging { cursor: grabbing; }
+.chat-area.dragging * { pointer-events: none; }
+
+/* Responsive */
+@media (min-width: 600px) {
+    .header { padding: 8px 14px; }
+    .btn-voice, .btn-send { width: 52px; height: 52px; min-width: 52px; font-size: 22px; }
+    #textInput { padding: 12px 18px; }
+}
+
+/* Model selector */
+.model-select {
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 10px;
+    padding: 8px 10px; min-height: 40px;
+    font-size: clamp(12px, 1.5vw, 14px);
+    outline: none; cursor: pointer;
+    max-width: 100%;
+}
+.model-select:focus { border-color: var(--accent2); }
+
+/* Attach dropdown */
+.attach-wrap { position: relative; flex-shrink: 0; }
+.btn-attach {
+    width: 52px; height: 52px; min-width: 52px;
+    border-radius: 50%; border: none;
+    background: var(--surface); color: var(--accent2);
+    font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+}
+.btn-attach:active { transform: scale(0.92); }
+.btn-attach.has-file { background: var(--accent2); color: #fff; }
+.attach-menu {
+    display: none; position: absolute; bottom: calc(100% + 6px); left: 0;
+    background: var(--surface); border: 1px solid #334;
+    border-radius: 12px; min-width: 180px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.5);
+    z-index: 50; overflow: hidden;
+}
+.attach-menu.open { display: block; }
+.attach-opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; min-height: 48px; cursor: pointer;
+    font-size: clamp(13px, 1.8vw, 15px); color: var(--text);
+    transition: background .12s; border: none; background: transparent; width: 100%; text-align: left;
+}
+.attach-opt:active, .attach-opt:hover { background: rgba(255,255,255,.06); }
+.attach-opt .ao-icon { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+.attach-opt .ao-label { white-space: nowrap; }
+#fileInput, #imgInput { display: none; }
+
+/* Camera overlay */
+.cam-overlay {
+    display:none; position:fixed; inset:0; z-index:300;
+    background:#000; flex-direction:column;
+}
+.cam-overlay.visible { display:flex; }
+.cam-video { flex:1; object-fit:cover; background:#000; }
+.cam-bar {
+    display:flex; align-items:center; justify-content:center;
+    gap:20px; padding:16px; background:rgba(0,0,0,.85); flex-shrink:0;
+}
+.cam-btn {
+    width:64px; height:64px; border-radius:50%; border:3px solid #fff;
+    background:transparent; color:#fff; font-size:28px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.cam-btn:active { background:rgba(255,255,255,.2); }
+.cam-btn.snap { width:72px; height:72px; background:rgba(255,255,255,.15); border-width:4px; }
+.cam-btn.cancel { border-color:#EF5350; color:#EF5350; font-size:22px; }
+.file-preview {
+    display: none; padding: 6px 10px;
+    background: rgba(0,180,216,.08); border: 1px solid rgba(0,180,216,.2);
+    border-radius: 8px;
+    align-items: center; gap: 8px;
+    font-size: clamp(10px, 1.4vw, 12px); color: var(--accent2);
+    max-width: 600px; width: 100%;
+}
+.file-preview.visible { display: flex; }
+.file-preview img {
+    max-height: 36px; max-width: 50px; border-radius: 4px; object-fit: cover;
+}
+.file-preview .file-name {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.file-preview .file-remove {
+    background: none; border: none; color: var(--accent);
+    font-size: 18px; cursor: pointer; padding: 8px 10px;
+    min-width: 40px; min-height: 40px;
+}
+
+/* Chat images */
+.msg-image {
+    max-width: 100%; max-height: 300px; border-radius: 8px;
+    margin-top: 6px; cursor: pointer; display: block;
+}
+
+/* Image modal */
+.image-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.92); z-index: 10000;
+    align-items: center; justify-content: center; cursor: pointer;
+}
+.image-modal.visible { display: flex; }
+.image-modal img { max-width: 95vw; max-height: 95vh; object-fit: contain; }
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .pin-key{font-size:1.4rem;min-width:64px;min-height:64px}
+body.aa-mode .engine-card{padding:24px 20px;border-radius:16px}
+body.aa-mode .engine-name{font-size:1.3rem}
+body.aa-mode .engine-desc{font-size:1rem}
+body.aa-mode .header h1{font-size:1.2rem}
+body.aa-mode .header{gap:8px}
+body.aa-mode .header-btn{padding:8px 16px;font-size:.9rem;border-radius:16px}
+body.aa-mode .model-select{padding:8px 12px;font-size:.95rem;border-radius:10px}
+body.aa-mode #textInput{padding:14px 16px;font-size:1.1rem}
+body.aa-mode .btn-voice{width:52px;height:52px;font-size:1.4rem}
+body.aa-mode .btn-send{width:52px;height:52px;font-size:1.4rem}
+body.aa-mode .btn-attach{width:48px;height:48px;font-size:1.3rem}
+body.aa-mode .attach-opt{padding:12px 16px;font-size:1rem}
+body.aa-mode .chip{padding:10px 18px;font-size:1rem}
+body.aa-mode .msg{font-size:1rem;padding:14px 18px}
+body.aa-mode .cam-btn{width:72px;height:72px;font-size:30px}
+body.aa-mode .cam-btn.snap{width:80px;height:80px}
+</style>
+</head>
+<body>
+<script src="webcar-ai-api.js"></script>
+
+<!-- ===== PIN SCREEN ===== -->
+<div class="pin-screen" id="pinScreen">
+    <h2>🔒 Introdueix el PIN</h2>
+    <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-pad">
+        <button class="pin-key" data-k="1">1</button>
+        <button class="pin-key" data-k="2">2</button>
+        <button class="pin-key" data-k="3">3</button>
+        <button class="pin-key" data-k="4">4</button>
+        <button class="pin-key" data-k="5">5</button>
+        <button class="pin-key" data-k="6">6</button>
+        <button class="pin-key" data-k="7">7</button>
+        <button class="pin-key" data-k="8">8</button>
+        <button class="pin-key" data-k="9">9</button>
+        <button class="pin-key" data-k="">&#8203;</button>
+        <button class="pin-key" data-k="0">0</button>
+        <button class="pin-key pin-del" data-k="del">⌫</button>
+    </div>
+    <div class="pin-msg" id="pinMsg"></div>
+</div>
+
+<!-- ===== ENGINE SELECTION ===== -->
+<div class="engine-screen" id="engineScreen">
+    <h2>🧠 Tria el motor d'IA</h2>
+    <div class="engine-cards">
+        <div class="engine-card" data-engine="openai">
+            <div class="engine-icon">🦙</div>
+            <div class="engine-name">Qwen</div>
+            <div class="engine-desc">Local • Text i imatges • Raonament opcional</div>
+        </div>
+        <div class="engine-card" data-engine="gemini">
+            <div class="engine-icon">✨</div>
+            <div class="engine-name">Gemini</div>
+            <div class="engine-desc">Google • Text, imatges, fitxers</div>
+        </div>
+        <div class="engine-card" data-engine="minimax">
+            <div class="engine-icon">🚀</div>
+            <div class="engine-name">MiniMax</div>
+            <div class="engine-desc">MiniMax M2.5/M2.7 • Text</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== APP CONTENT ===== -->
+<div class="app-content" id="appContent">
+
+<div class="header">
+    <h1>🧠 Ask AI</h1>
+    <select class="model-select" id="modelSelect"></select>
+    <button class="header-btn" id="btnEngine" title="Canviar motor IA" style="font-size:.8em">🔄 Motor</button>
+    <button class="header-btn" id="btnReasoning" title="Raonament (només motor Qwen)" style="font-size:.8em;display:none">🧠 Off</button>
+    <button class="header-btn" id="btnStopSpeak" title="Atura la lectura" style="font-size:.8em;display:none">⏹️ Atura</button>
+    <div class="header-actions">
+        <button class="header-btn" id="btnClear" title="Nova conversa">🗑️ Nova</button>
+        <button class="header-btn" id="btnAutoSpeak" title="Lectura automàtica">🔊 Auto</button>
+    </div>
+</div>
+
+<div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+        <div class="welcome-icon">🧠</div>
+        <div class="welcome-title">Pregunta el que vulguis</div>
+        <div class="welcome-sub">Prem el micròfon o escriu la teva pregunta. La IA respondrà sobre qualsevol tema.</div>
+        <div class="suggestion-chips" id="suggestions">
+            <span class="chip">Quina és la capital de Mongòlia?</span>
+            <span class="chip">Explica la relativitat en 3 frases</span>
+            <span class="chip">Recepta ràpida de pasta</span>
+            <span class="chip">Per què el cel és blau?</span>
+            <span class="chip">Consells per dormir millor</span>
+        </div>
+    </div>
+</div>
+
+<div class="input-area">
+    <div class="file-preview" id="filePreview">
+        <img id="fileThumb" src="" alt="">
+        <span class="file-name" id="fileName"></span>
+        <button class="file-remove" id="fileRemove" title="Treu arxiu">✕</button>
+    </div>
+    <div class="input-row">
+        <div class="attach-wrap">
+            <button class="btn-attach" id="btnAttach" title="Adjuntar">📎</button>
+            <div class="attach-menu" id="attachMenu">
+                <button class="attach-opt" data-action="image"><span class="ao-icon">🖼️</span><span class="ao-label">Imatge</span></button>
+                <button class="attach-opt" data-action="camera"><span class="ao-icon">📷</span><span class="ao-label">Foto amb càmera</span></button>
+                <button class="attach-opt" data-action="file"><span class="ao-icon">📄</span><span class="ao-label">PDF / Document</span></button>
+            </div>
+        </div>
+        <button class="btn-voice" id="btnVoice" title="Pregunta per veu">🎤</button>
+        <input type="text" id="textInput" placeholder="Escriu la teva pregunta…" autocomplete="off">
+        <button class="btn-send" id="btnSend" title="Enviar">➤</button>
+    </div>
+    <input type="file" id="fileInput">
+    <input type="file" id="imgInput" accept="image/*">
+    <div class="voice-status" id="voiceStatus"></div>
+</div>
+
+<div class="footer">
+    <span class="cost-info" id="costInfo">💰 $0.0000 / Σ $0.0000</span>
+    <button class="cost-reset" id="costReset" title="Reset total">↺</button>
+</div>
+
+</div><!-- /app-content -->
+
+<!-- Camera overlay -->
+<div class="cam-overlay" id="camOverlay">
+    <video class="cam-video" id="camVideo" autoplay playsinline muted></video>
+    <div class="cam-bar">
+        <button class="cam-btn cancel" id="camCancel">✕</button>
+        <button class="cam-btn snap" id="camSnap">📷</button>
+        <button class="cam-btn" id="camFlip">🔄</button>
+    </div>
+</div>
+
+<div class="image-modal" id="imageModal"><img id="imageModalImg" src="" alt=""></div>
+
+<script>
+(function() {
+    var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+    if (isAA) document.body.classList.add('aa-mode');
+
+    // ============================================================
+    // PIN GATE — code 3517, 60-min session via localStorage (shared with paint.php)
+    // ============================================================
+    var CORRECT_PIN = '3517';
+    var PIN_SESSION_KEY = 'webcar_pin_ts';
+    var PIN_SESSION_MS = 60 * 60 * 1000;
+
+    var pinScreen = document.getElementById('pinScreen');
+    var pinDots   = document.getElementById('pinDots').children;
+    var pinMsg    = document.getElementById('pinMsg');
+    var appContent= document.getElementById('appContent');
+    var pinEntry  = '';
+
+    function isPinSessionValid() {
+        var ts = parseInt(localStorage.getItem(PIN_SESSION_KEY) || '0', 10);
+        return (Date.now() - ts) < PIN_SESSION_MS;
+    }
+    function isPinDisabled() { return new URLSearchParams(location.search).get('PINSecurity') === '0'; }
+
+    var engineScreen = document.getElementById('engineScreen');
+
+    function grantAccess() {
+        localStorage.setItem(PIN_SESSION_KEY, Date.now().toString());
+        pinScreen.style.display = 'none';
+        // Use saved engine, or default to Qwen (openai)
+        var savedEngine = localStorage.getItem('ask_engine');
+        if (savedEngine) {
+            startWithEngine(savedEngine);
+        } else {
+            startWithEngine('openai');
+        }
+    }
+
+    function startWithEngine(eng) {
+        localStorage.setItem('ask_engine', eng);
+        engineScreen.classList.remove('visible');
+        appContent.classList.add('visible');
+        initApp(eng);
+    }
+
+    // Engine card clicks
+    var engineCards = document.querySelectorAll('.engine-card');
+    for (var ec = 0; ec < engineCards.length; ec++) {
+        engineCards[ec].addEventListener('click', function() {
+            startWithEngine(this.getAttribute('data-engine'));
+        });
+    }
+
+    if (isPinDisabled() || isPinSessionValid()) {
+        grantAccess();
+    } else {
+        var keys = document.querySelectorAll('.pin-key');
+        for (var i = 0; i < keys.length; i++) {
+            keys[i].addEventListener('click', handlePinKey);
+        }
+    }
+
+    function handlePinKey(e) {
+        var k = e.currentTarget.getAttribute('data-k');
+        if (k === '') return;
+        if (k === 'del') {
+            pinEntry = pinEntry.slice(0, -1);
+            updatePinDots();
+            return;
+        }
+        if (pinEntry.length >= 4) return;
+        pinEntry += k;
+        updatePinDots();
+
+        if (pinEntry.length === 4) {
+            if (pinEntry === CORRECT_PIN) {
+                for (var j = 0; j < pinDots.length; j++) { pinDots[j].style.borderColor = pinDots[j].style.background = '#00c853'; }
+                setTimeout(grantAccess, 250);
+            } else {
+                for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.add('wrong');
+                pinMsg.textContent = 'PIN incorrecte';
+                setTimeout(function() {
+                    pinEntry = '';
+                    updatePinDots();
+                    for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.remove('wrong');
+                    pinMsg.textContent = '';
+                }, 600);
+            }
+        }
+    }
+
+    function updatePinDots() {
+        for (var i = 0; i < pinDots.length; i++) {
+            if (i < pinEntry.length) pinDots[i].classList.add('filled');
+            else pinDots[i].classList.remove('filled');
+            pinDots[i].style.borderColor = '';
+            pinDots[i].style.background = '';
+        }
+    }
+
+    // ============================================================
+    // MAIN APP
+    // ============================================================
+    var appInited = false;
+    function initApp(engineChoice) {
+    if (appInited) return;
+    appInited = true;
+
+    var currentEngine = engineChoice || 'openai';
+    var BASE = location.href.split('?')[0];
+    var chatArea = document.getElementById('chatArea');
+    var welcome = document.getElementById('welcome');
+    var textInput = document.getElementById('textInput');
+    var btnSend = document.getElementById('btnSend');
+    var btnVoice = document.getElementById('btnVoice');
+    var btnClear = document.getElementById('btnClear');
+    var btnAutoSpeak = document.getElementById('btnAutoSpeak');
+    var voiceStatus = document.getElementById('voiceStatus');
+    var costInfoEl = document.getElementById('costInfo');
+    var costReset = document.getElementById('costReset');
+    var modelSelect = document.getElementById('modelSelect');
+    var btnAttach = document.getElementById('btnAttach');
+    var attachMenu = document.getElementById('attachMenu');
+    var fileInput = document.getElementById('fileInput');
+    var imgInput  = document.getElementById('imgInput');
+    var filePreviewEl = document.getElementById('filePreview');
+    var fileThumb = document.getElementById('fileThumb');
+    var fileNameEl = document.getElementById('fileName');
+    var fileRemove = document.getElementById('fileRemove');
+    var imageModal = document.getElementById('imageModal');
+    var imageModalImg = document.getElementById('imageModalImg');
+    var pendingFile = null;
+
+    var chatHistory = []; // {role, text}
+    var MAX_HISTORY = 20;
+    var recognition = null;
+    var isListening = false;
+    var synthVoice = null;
+    var autoSpeak = localStorage.getItem('ask_auto_speak') !== 'false'; // default on
+
+    var MODEL_COSTS = {
+        'qwen':             { input: 0, output: 0 },
+        'gemini-2.0-flash': { input: 0.10/1e6, output: 0.40/1e6 },
+        'gemini-2.5-flash': { input: 0.15/1e6, output: 0.60/1e6 },
+        'gemini-2.5-pro':   { input: 1.25/1e6, output: 10.0/1e6 },
+        'imagen':           { input: 0.10/1e6, output: 0.40/1e6 },
+        'MiniMax-M2.5':     { input: 0.50/1e6, output: 1.50/1e6 },
+        'MiniMax-M2.7':     { input: 1.00/1e6, output: 3.00/1e6 }
+    };
+
+    var OPENAI_MODELS = [
+        { value: 'qwen', label: '\u{1F999} Qwen' }
+    ];
+    var GEMINI_MODELS = [
+        { value: 'gemini-2.0-flash', label: '\u{1F680} Flash 2.0' },
+        { value: 'gemini-2.5-flash', label: '\u26A1 Flash 2.5' },
+        { value: 'gemini-2.5-pro',   label: '\u{1F48E} Pro 2.5' },
+        { value: 'imagen',           label: '\u{1F3A8} Imatges' }
+    ];
+    var MINIMAX_MODELS = [
+        { value: 'MiniMax-M2.5', label: '\u{1F680} M2.5' },
+        { value: 'MiniMax-M2.7', label: '\u{1F48E} M2.7' }
+    ];
+
+    var btnReasoning = document.getElementById('btnReasoning');
+    var reasoningOn = localStorage.getItem('ask_reasoning') === 'on';
+
+    function updateReasoningBtn() {
+        // Reasoning only applies to the Qwen engine
+        btnReasoning.style.display = currentEngine === 'openai' ? '' : 'none';
+        btnReasoning.textContent = reasoningOn ? '\u{1F9E0} On' : '\u{1F9E0} Off';
+        btnReasoning.style.opacity = reasoningOn ? '1' : '0.5';
+    }
+
+    function modelsForEngine() {
+        if (currentEngine === 'minimax') return MINIMAX_MODELS;
+        if (currentEngine === 'gemini')  return GEMINI_MODELS;
+        return OPENAI_MODELS;
+    }
+
+    function populateModels() {
+        var models = modelsForEngine();
+        modelSelect.innerHTML = '';
+        for (var m = 0; m < models.length; m++) {
+            var opt = document.createElement('option');
+            opt.value = models[m].value;
+            opt.textContent = models[m].label;
+            modelSelect.appendChild(opt);
+        }
+        var saved = localStorage.getItem('ask_model_' + currentEngine);
+        if (saved && modelSelect.querySelector('option[value="' + saved + '"]')) modelSelect.value = saved;
+        updateReasoningBtn();
+    }
+    populateModels();
+    var totalCost = parseFloat(localStorage.getItem('ask_total_cost') || '0');
+    var lastCost = 0;
+
+    // ==================
+    // Init
+    // ==================
+    updateAutoSpeakBtn();
+    updateCostUI();
+    initSpeech();
+    initTtsVoice();
+    initDragScroll(chatArea);
+
+    btnSend.addEventListener('click', sendFromInput);
+    textInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); }
+    });
+    btnVoice.addEventListener('click', toggleVoice);
+    btnClear.addEventListener('click', clearChat);
+    btnAutoSpeak.addEventListener('click', toggleAutoSpeak);
+    costReset.addEventListener('click', resetCost);
+
+    // Stop TTS button — visible only while something is being read aloud
+    var btnStopSpeak = document.getElementById('btnStopSpeak');
+    btnStopSpeak.addEventListener('click', function() {
+        stopSpeaking();
+        updateStopSpeakBtn();
+    });
+    function updateStopSpeakBtn() {
+        var speaking = isSpeaking();
+        btnStopSpeak.style.display = speaking ? '' : 'none';
+    }
+    // Poll speaking state (both native bridge and Web Speech API)
+    setInterval(updateStopSpeakBtn, 500);
+
+    // Model selection
+    modelSelect.addEventListener('change', function() {
+        localStorage.setItem('ask_model_' + currentEngine, modelSelect.value);
+        textInput.placeholder = modelSelect.value === 'imagen'
+            ? 'Descriu la imatge que vols generar…' : 'Escriu la teva pregunta…';
+    });
+    if (modelSelect.value === 'imagen') textInput.placeholder = 'Descriu la imatge que vols generar…';
+
+    // Engine switch button — cycles Qwen → Gemini → MiniMax → Qwen
+    document.getElementById('btnEngine').addEventListener('click', function() {
+        var order = ['openai', 'gemini', 'minimax'];
+        var idx = order.indexOf(currentEngine);
+        currentEngine = order[(idx + 1) % order.length];
+        localStorage.setItem('ask_engine', currentEngine);
+        populateModels();
+        chatHistory = [];
+        chatArea.innerHTML = '';
+        chatArea.appendChild(welcome);
+        welcome.style.display = '';
+        textInput.placeholder = 'Escriu la teva pregunta…';
+        updateCostUI();
+    });
+
+    // Reasoning toggle (Qwen engine only) — default OFF
+    btnReasoning.addEventListener('click', function() {
+        reasoningOn = !reasoningOn;
+        localStorage.setItem('ask_reasoning', reasoningOn ? 'on' : 'none');
+        updateReasoningBtn();
+    });
+
+    // File attachment dropdown
+    btnAttach.addEventListener('click', function(e) {
+        e.stopPropagation();
+        attachMenu.classList.toggle('open');
+    });
+    document.addEventListener('click', function() { attachMenu.classList.remove('open'); });
+    attachMenu.addEventListener('click', function(e) {
+        var opt = e.target.closest('.attach-opt');
+        if (!opt) return;
+        attachMenu.classList.remove('open');
+        var action = opt.getAttribute('data-action');
+        if (action === 'file')   { fileInput.value = ''; fileInput.click(); }
+        if (action === 'image')  { imgInput.value = ''; imgInput.click(); }
+        if (action === 'camera') { openCamera(); }
+    });
+    function setFilePending(file) {
+        pendingFile = file;
+        fileNameEl.textContent = file.name || 'Foto de càmera';
+        btnAttach.classList.add('has-file');
+        if (file.type && file.type.indexOf('image/') === 0) {
+            var reader = new FileReader();
+            reader.onload = function(ev) { fileThumb.src = ev.target.result; fileThumb.style.display = 'block'; };
+            reader.readAsDataURL(file);
+        } else { fileThumb.style.display = 'none'; }
+        filePreviewEl.classList.add('visible');
+    }
+    fileInput.addEventListener('change', function() { if (fileInput.files.length) setFilePending(fileInput.files[0]); });
+    imgInput.addEventListener('change', function() { if (imgInput.files.length) setFilePending(imgInput.files[0]); });
+
+    // ── Camera (getUserMedia) ──
+    var camOverlay = document.getElementById('camOverlay');
+    var camVideo   = document.getElementById('camVideo');
+    var camSnap    = document.getElementById('camSnap');
+    var camCancel  = document.getElementById('camCancel');
+    var camFlip    = document.getElementById('camFlip');
+    var camStream  = null;
+    var camFacing  = 'environment';
+
+    function openCamera() {
+        camFacing = 'environment';
+        startCamStream();
+    }
+    function startCamStream() {
+        if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); }
+        var constraints = { video: { facingMode: camFacing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
+        navigator.mediaDevices.getUserMedia(constraints).then(function(stream){
+            camStream = stream;
+            camVideo.srcObject = stream;
+            camOverlay.classList.add('visible');
+        }).catch(function(){
+            alert('No s\'ha pogut accedir a la c\u00e0mera.');
+        });
+    }
+    function closeCamera() {
+        camOverlay.classList.remove('visible');
+        if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+        camVideo.srcObject = null;
+    }
+    camCancel.addEventListener('click', closeCamera);
+    camFlip.addEventListener('click', function(){
+        camFacing = camFacing === 'environment' ? 'user' : 'environment';
+        startCamStream();
+    });
+    camSnap.addEventListener('click', function(){
+        var canvas = document.createElement('canvas');
+        canvas.width = camVideo.videoWidth || 1280;
+        canvas.height = camVideo.videoHeight || 720;
+        canvas.getContext('2d').drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function(blob){
+            if (!blob) return;
+            var file = new File([blob], 'camera_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+            setFilePending(file);
+            closeCamera();
+        }, 'image/jpeg', 0.9);
+    });
+    fileRemove.addEventListener('click', clearFilePreview);
+
+    // Image modal
+    imageModal.addEventListener('click', function() { imageModal.classList.remove('visible'); });
+
+    document.getElementById('suggestions').addEventListener('click', function(e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        submitQuestion(chip.textContent);
+    });
+
+    // ==================
+    // Chat logic
+    // ==================
+    function sendFromInput() {
+        var q = textInput.value.trim();
+        if (!q && !pendingFile) return;
+        textInput.value = '';
+        submitQuestion(q);
+    }
+
+    async function submitQuestion(question) {
+        hideWelcome();
+        var userDisplay = question || '';
+        if (pendingFile) userDisplay = '📎 ' + pendingFile.name + (question ? '\n' + question : '');
+        addMessage('user', userDisplay);
+        var thinkingEl = addThinking();
+        scrollToBottom();
+
+        var curModel = modelSelect.value;
+        try {
+            var fd = new FormData();
+            fd.append('question', question);
+            fd.append('model', curModel);
+            fd.append('engine', currentEngine);
+            fd.append('reasoning', (currentEngine === 'openai' && reasoningOn) ? 'on' : 'none');
+            fd.append('history', JSON.stringify(chatHistory.slice(-(MAX_HISTORY * 2))));
+            if (pendingFile) { fd.append('file', pendingFile); clearFilePreview(); }
+
+            var r = await fetch(BASE + '?api=ask', { method: 'POST', body: fd });
+            var data = await r.json();
+
+            removeThinking(thinkingEl);
+
+            if (data.ok) {
+                chatHistory.push({ role: 'user', text: question });
+                chatHistory.push({ role: 'model', text: data.answer });
+                if (chatHistory.length > MAX_HISTORY * 2) {
+                    chatHistory = chatHistory.slice(-(MAX_HISTORY * 2));
+                }
+
+                addMessage('ai', data.answer, data.images);
+                if (data.usage) trackCost(data.usage, curModel);
+                if (autoSpeak && data.answer) speak(stripMarkdown(data.answer));
+            } else {
+                addMessage('ai', '⚠ Error: ' + (data.error || 'Unknown'));
+            }
+        } catch (e) {
+            removeThinking(thinkingEl);
+            addMessage('ai', '⚠ Error de connexió');
+        }
+        pendingFile = null;
+        scrollToBottom();
+    }
+
+    // ==================
+    // Chat UI
+    // ==================
+
+    // Lightweight markdown renderer (no external deps, works offline in AA).
+    // Supports: fenced code blocks, inline code, bold, italic, strikethrough,
+    // links, headings, unordered/ordered lists, blockquotes, hr, paragraphs.
+    function mdEscape(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function renderMarkdown(text) {
+        if (!text) return '';
+        var src = String(text);
+
+        // 1. Extract fenced code blocks first so their content is never formatted
+        var codeBlocks = [];
+        src = src.replace(/```[a-zA-Z0-9]*[ \t]*\r?\n([\s\S]*?)```/g, function(m, code) {
+            codeBlocks.push('<pre class="md-pre"><code>' + mdEscape(code.replace(/\n$/, '')) + '</code></pre>');
+            return '\u0000CB' + (codeBlocks.length - 1) + '\u0000';
+        });
+        // Also strip unterminated fences (model may open ``` without closing)
+        src = src.replace(/```[a-zA-Z0-9]*[ \t]*\r?\n?/g, '');
+
+        src = mdEscape(src);
+
+        // 2. Inline code
+        var inlineCodes = [];
+        src = src.replace(/`([^`\n]+)`/g, function(m, code) {
+            inlineCodes.push('<code class="md-code">' + code + '</code>');
+            return '\u0000IC' + (inlineCodes.length - 1) + '\u0000';
+        });
+
+        // 3. Inline formatting
+        src = src.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+        src = src.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        src = src.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+        src = src.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+
+        // 4. Links — [text](url), only http(s) to stay safe
+        src = src.replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g,
+            '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        // Bare URLs
+        src = src.replace(/(^|[\s(>])((?:https?:\/\/)[^\s<>"']+)/g, function(m, pre, url) {
+            var trail = '';
+            url = url.replace(/[.,;:)]+$/, function(t) { trail = t; return ''; });
+            return pre + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trail;
+        });
+
+        // 5. Block-level: split into lines, build lists/headings/quotes/paragraphs
+        var lines = src.split(/\r?\n/);
+        var html = [];
+        var listType = null;   // 'ul' | 'ol'
+        var para = [];
+
+        function flushPara() {
+            if (para.length) {
+                html.push('<p>' + para.join('<br>') + '</p>');
+                para = [];
+            }
+        }
+        function closeList() {
+            if (listType) { html.push('</' + listType + '>'); listType = null; }
+        }
+
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i];
+            var trimmed = line.replace(/^\s+/, '');
+
+            // Code block placeholder on its own line
+            var cbMatch = trimmed.match(/^\u0000CB(\d+)\u0000$/);
+            if (cbMatch) {
+                flushPara(); closeList();
+                html.push(codeBlocks[parseInt(cbMatch[1], 10)]);
+                continue;
+            }
+            // Horizontal rule
+            if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+                flushPara(); closeList();
+                html.push('<hr class="md-hr">');
+                continue;
+            }
+            // Heading
+            var hMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+            if (hMatch) {
+                flushPara(); closeList();
+                var lvl = hMatch[1].length;
+                html.push('<h' + lvl + ' class="md-h md-h' + lvl + '">' + hMatch[2] + '</h' + lvl + '>');
+                continue;
+            }
+            // Blockquote
+            var qMatch = trimmed.match(/^&gt;\s?(.*)$/);
+            if (qMatch) {
+                flushPara(); closeList();
+                html.push('<blockquote class="md-quote">' + qMatch[1] + '</blockquote>');
+                continue;
+            }
+            // Unordered list item
+            var ulMatch = trimmed.match(/^[-*\u2022]\s+(.*)$/);
+            if (ulMatch) {
+                flushPara();
+                if (listType !== 'ul') { closeList(); html.push('<ul class="md-ul">'); listType = 'ul'; }
+                html.push('<li>' + ulMatch[1] + '</li>');
+                continue;
+            }
+            // Ordered list item
+            var olMatch = trimmed.match(/^(\d{1,3})[.)]\s+(.*)$/);
+            if (olMatch) {
+                flushPara();
+                if (listType !== 'ol') { closeList(); html.push('<ol class="md-ol">'); listType = 'ol'; }
+                html.push('<li>' + olMatch[2] + '</li>');
+                continue;
+            }
+            // Blank line ends paragraph/list
+            if (trimmed === '') {
+                flushPara(); closeList();
+                continue;
+            }
+            // Regular text line
+            closeList();
+            para.push(line);
+        }
+        flushPara(); closeList();
+
+        var out = html.join('');
+
+        // 6. Restore inline code + code blocks
+        out = out.replace(/\u0000IC(\d+)\u0000/g, function(m, idx) { return inlineCodes[parseInt(idx, 10)]; });
+        out = out.replace(/\u0000CB(\d+)\u0000/g, function(m, idx) { return codeBlocks[parseInt(idx, 10)]; });
+
+        return out;
+    }
+
+    function addMessage(role, text, images) {
+        var div = document.createElement('div');
+        div.className = 'msg msg-' + role;
+        var plainText = '';
+        if (text) {
+            var span = document.createElement('span');
+            span.className = 'msg-text';
+            if (role === 'ai') {
+                span.innerHTML = renderMarkdown(text);
+                plainText = text;
+            } else {
+                span.textContent = text;
+                plainText = text;
+            }
+            div.appendChild(span);
+        }
+        if (images && images.length > 0) {
+            for (var gi = 0; gi < images.length; gi++) {
+                var img = document.createElement('img');
+                img.className = 'msg-image';
+                img.src = 'data:' + images[gi].mimeType + ';base64,' + images[gi].data;
+                img.alt = 'Imatge generada';
+                (function(s){ img.addEventListener('click', function(){ showImageModal(s); }); })(img.src);
+                div.appendChild(img);
+                if (!plainText) plainText = '';
+            }
+        }
+        // Action bar: copy / share / read aloud (AI answers only)
+        if (role === 'ai' && (plainText || (images && images.length > 0))) {
+            var bar = document.createElement('div');
+            bar.className = 'msg-actions';
+
+            var btnCopy = document.createElement('button');
+            btnCopy.className = 'msg-action-btn';
+            btnCopy.innerHTML = '📋 Copia';
+            btnCopy.title = 'Copia al porta-retalls';
+            btnCopy.addEventListener('click', function() {
+                copyToClipboard(plainText, btnCopy);
+            });
+            bar.appendChild(btnCopy);
+
+            if (plainText && navigator.share) {
+                var btnShare = document.createElement('button');
+                btnShare.className = 'msg-action-btn';
+                btnShare.innerHTML = '📤 Enviar';
+                btnShare.title = 'Compartir amb altres apps';
+                btnShare.addEventListener('click', function() {
+                    try {
+                        navigator.share({ text: plainText }).catch(function(){});
+                    } catch(e) {}
+                });
+                bar.appendChild(btnShare);
+            }
+
+            if (plainText) {
+                var btnRead = document.createElement('button');
+                btnRead.className = 'msg-action-btn';
+                btnRead.innerHTML = '🔊 Llegeix';
+                btnRead.title = 'Llegeix en veu alta';
+                btnRead.addEventListener('click', function() {
+                    stopSpeaking();
+                    speak(plainText);
+                    updateStopSpeakBtn();
+                });
+                bar.appendChild(btnRead);
+            }
+            div.appendChild(bar);
+        }
+        chatArea.appendChild(div);
+        scrollToBottom();
+        return div;
+    }
+
+    function copyToClipboard(text, btn) {
+        var done = function() {
+            if (btn) {
+                var orig = btn.innerHTML;
+                btn.innerHTML = '✅ Copiat';
+                setTimeout(function() { btn.innerHTML = orig; }, 1500);
+            }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function() {
+                fallbackCopy(text); done();
+            });
+        } else {
+            fallbackCopy(text); done();
+        }
+    }
+    function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch(e) {}
+        document.body.removeChild(ta);
+    }
+
+    function addThinking() {
+        var div = document.createElement('div');
+        div.className = 'msg msg-thinking';
+        div.innerHTML = 'Pensant<span class="thinking-dots"></span>';
+        chatArea.appendChild(div);
+        return div;
+    }
+
+    function removeThinking(el) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+
+    function hideWelcome() {
+        if (welcome) welcome.style.display = 'none';
+    }
+
+    function scrollToBottom() {
+        requestAnimationFrame(function() {
+            chatArea.scrollTop = chatArea.scrollHeight;
+        });
+    }
+
+    function clearChat() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        chatHistory = [];
+        chatArea.innerHTML = '';
+        chatArea.appendChild(welcome);
+        welcome.style.display = '';
+        voiceStatus.textContent = '';
+        clearFilePreview();
+    }
+
+    // ==================
+    // Speech Recognition
+    // ==================
+    function initSpeech() {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+            voiceStatus.textContent = '⚠ Reconeixement de veu no disponible';
+            btnVoice.disabled = true;
+            btnVoice.style.opacity = '0.4';
+            return;
+        }
+        recognition = new SR();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = function() {
+            isListening = true;
+            btnVoice.classList.add('listening');
+            btnVoice.textContent = '⏺';
+            voiceStatus.textContent = 'Escoltant…';
+            textInput.value = '';
+            textInput.placeholder = 'Escoltant…';
+        };
+
+        recognition.onresult = function(e) {
+            var interim = '', final_ = '';
+            for (var i = 0; i < e.results.length; i++) {
+                if (e.results[i].isFinal) final_ += e.results[i][0].transcript;
+                else interim += e.results[i][0].transcript;
+            }
+            textInput.value = final_ || interim;
+        };
+
+        recognition.onend = function() {
+            isListening = false;
+            btnVoice.classList.remove('listening');
+            btnVoice.textContent = '🎤';
+            textInput.placeholder = 'Escriu la teva pregunta…';
+            var text = textInput.value.trim();
+            if (text) {
+                voiceStatus.textContent = '';
+                textInput.value = '';
+                submitQuestion(text);
+            } else {
+                voiceStatus.textContent = 'No he entès res. Prova de nou.';
+            }
+        };
+
+        recognition.onerror = function(e) {
+            isListening = false;
+            btnVoice.classList.remove('listening');
+            btnVoice.textContent = '🎤';
+            textInput.placeholder = 'Escriu la teva pregunta…';
+            if (e.error === 'not-allowed') {
+                voiceStatus.textContent = '⚠ Permís de micròfon denegat';
+            } else if (e.error !== 'aborted') {
+                voiceStatus.textContent = 'Error: ' + e.error;
+            }
+        };
+    }
+
+    function toggleVoice() {
+        if (isListening) {
+            recognition.stop();
+        } else {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            recognition.start();
+        }
+    }
+
+    // ==================
+    // Text-to-Speech
+    // ==================
+    function initTtsVoice() {
+        if (!('speechSynthesis' in window)) return;
+        speechSynthesis.onvoiceschanged = pickVoice;
+        pickVoice();
+    }
+
+    function pickVoice() {
+        var voices = window.speechSynthesis.getVoices();
+        synthVoice = voices.find(function(v) { return v.lang.startsWith('ca'); })
+                  || voices.find(function(v) { return v.lang.startsWith('es'); })
+                  || null;
+    }
+
+    // Strip markdown syntax so the TTS reads clean prose
+    function stripMarkdown(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/```[a-zA-Z0-9]*[ \t]*\r?\n?/g, ' ')
+            .replace(/`([^`\n]+)`/g, '$1')
+            .replace(/\*\*\*([^*\n]+)\*\*\*/g, '$1')
+            .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+            .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2')
+            .replace(/~~([^~\n]+)~~/g, '$1')
+            .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1')
+            .replace(/^#{1,4}\s+/gm, '')
+            .replace(/^\s*[-*\u2022]\s+/gm, '')
+            .replace(/^\s*>\s?/gm, '')
+            .replace(/^\s*[-*_]{3,}\s*$/gm, ' ')
+            .replace(/\r?\n{2,}/g, '. ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+    }
+
+    var nativeTtsSpeaking = false; // tracks AndroidTTS bridge state
+
+    function speak(text) {
+        if (window.AndroidTTS && window.AndroidTTS.isAvailable()) {
+            window.AndroidTTS.speak(text);
+            nativeTtsSpeaking = true;
+            // The native bridge has no onend; estimate duration from word count
+            var words = stripMarkdown(text).split(/\s+/).length;
+            var ms = Math.max(1500, words * 380) + 800;
+            setTimeout(function() { nativeTtsSpeaking = false; updateStopSpeakBtn(); }, ms);
+            return;
+        }
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.05;
+        if (synthVoice) u.voice = synthVoice;
+        u.onend = function() { updateStopSpeakBtn(); };
+        u.onerror = function() { updateStopSpeakBtn(); };
+        window.speechSynthesis.speak(u);
+    }
+
+    function isSpeaking() {
+        if (nativeTtsSpeaking) return true;
+        if ('speechSynthesis' in window && window.speechSynthesis.speaking) return true;
+        return false;
+    }
+
+    function stopSpeaking() {
+        nativeTtsSpeaking = false;
+        try { if (window.AndroidTTS && window.AndroidTTS.cancel) window.AndroidTTS.cancel(); } catch(e) {}
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // ==================
+    // Auto-speak toggle
+    // ==================
+    function toggleAutoSpeak() {
+        autoSpeak = !autoSpeak;
+        localStorage.setItem('ask_auto_speak', autoSpeak.toString());
+        updateAutoSpeakBtn();
+    }
+
+    function updateAutoSpeakBtn() {
+        btnAutoSpeak.textContent = autoSpeak ? '🔊 Auto' : '🔇 Auto';
+        btnAutoSpeak.style.opacity = autoSpeak ? '1' : '0.5';
+    }
+
+    // ==================
+    // Cost tracking
+    // ==================
+    function trackCost(usage, model) {
+        if (!usage) return;
+        var mc = MODEL_COSTS[model] || MODEL_COSTS['gemini-2.0-flash'];
+        lastCost = (usage.input || 0) * mc.input + (usage.output || 0) * mc.output;
+        totalCost += lastCost;
+        localStorage.setItem('ask_total_cost', totalCost.toString());
+        updateCostUI();
+    }
+
+    function updateCostUI() {
+        costInfoEl.textContent = '💰 ' + formatCost(lastCost) + ' / Σ ' + formatCost(totalCost);
+    }
+
+    function formatCost(c) {
+        if (c < 0.01) return (c * 100).toFixed(4) + '¢';
+        return '$' + c.toFixed(4);
+    }
+
+    function resetCost() {
+        totalCost = 0;
+        lastCost = 0;
+        localStorage.setItem('ask_total_cost', '0');
+        updateCostUI();
+    }
+
+    // ==================
+    // Drag-scroll (mouse)
+    // ==================
+    function initDragScroll(el) {
+        var isDown = false, startY, scrollStart;
+        el.addEventListener('mousedown', function(e) {
+            if (e.target.closest('input, button, a, .chip')) return;
+            if (el.scrollHeight <= el.clientHeight) return;
+            isDown = true;
+            el.classList.add('dragging');
+            startY = e.pageY;
+            scrollStart = el.scrollTop;
+            e.preventDefault();
+        });
+        document.addEventListener('mousemove', function(e) {
+            if (!isDown) return;
+            e.preventDefault();
+            el.scrollTop = scrollStart - (e.pageY - startY);
+        });
+        document.addEventListener('mouseup', function() {
+            if (!isDown) return;
+            isDown = false;
+            el.classList.remove('dragging');
+        });
+    }
+
+    function clearFilePreview() {
+        pendingFile = null;
+        fileInput.value = '';
+        imgInput.value = '';
+        filePreviewEl.classList.remove('visible');
+        btnAttach.classList.remove('has-file');
+        fileThumb.src = '';
+        fileThumb.style.display = 'none';
+        fileNameEl.textContent = '';
+    }
+
+    function showImageModal(src) {
+        imageModalImg.src = src;
+        imageModal.classList.add('visible');
+    }
+
+    } // end initApp
+
+})();
+</script>
+
+</body>
+</html>

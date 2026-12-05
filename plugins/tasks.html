@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>WebCar Tasks</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #00b4d8;
+    --text: #eee;
+    --text2: #aab;
+    --done: #555;
+    --green: #00c853;
+    --radius: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+    height: 100vh;
+    overflow: hidden;
+}
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+}
+
+/* ── PIN Screen ── */
+.pin-screen{position:fixed;inset:0;background:#181818;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999}
+.pin-screen h2{color:#fff;font-size:clamp(1.2rem,4vw,1.6rem);margin-bottom:24px;font-weight:600}
+.pin-dots{display:flex;gap:14px;margin-bottom:32px}
+.pin-dots .dot{width:18px;height:18px;border-radius:50%;border:2px solid #555;background:transparent;transition:background .15s}
+.pin-dots .dot.filled{background:#4FC3F7;border-color:#4FC3F7}
+.pin-pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.pin-key{height:72px;border-radius:50%;border:1px solid #444;background:#232323;color:#fff;font-size:1.6rem;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;transition:background .12s}
+.pin-key:active{background:#333}
+.pin-key.wide{grid-column:span 2;border-radius:36px;font-size:1rem}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .35s}
+.app-content{display:none;flex-direction:column;height:100vh;width:100%}
+.header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--card);
+}
+.scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.header h1 { font-size: 1.15em; }
+.header .count { color: var(--text2); font-size: 0.8em; }
+
+/* Big buttons */
+.btn {
+    border: none; border-radius: var(--radius); cursor: pointer;
+    font-size: 1.1em; font-weight: 600; padding: 14px 22px;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.1s, opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+.btn:active { transform: scale(0.95); opacity: 0.85; }
+.btn-accent  { background: var(--accent); color: #fff; }
+.btn-blue    { background: var(--accent2); color: #fff; }
+.btn-green   { background: var(--green); color: #000; }
+.btn-ghost   { background: rgba(255,255,255,0.08); color: var(--text); }
+.btn-danger  { background: #c62828; color: #fff; }
+.btn-sm      { font-size: 0.95em; padding: 10px 16px; }
+.btn-block   { width: 100%; justify-content: center; }
+
+/* Voice button */
+.voice-area {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+}
+.voice-buttons {
+    display: flex; gap: 8px;
+    width: 90%; max-width: 500px;
+}
+#voiceBtn {
+    flex: 1;
+    padding: 28px 14px;
+    font-size: 1.2em;
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+}
+#voiceBtn.listening {
+    animation: pulse 1.2s infinite;
+    background: #c62828;
+}
+.btn-test-mic {
+    padding: 12px 14px;
+    font-size: 0.85em;
+    border-radius: 20px;
+    background: #37474F;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+.btn-test-mic:hover { background: #455A64; }
+.btn-test-mic.recording {
+    animation: pulse 1.2s infinite;
+    background: #c62828;
+}
+#testMicArea {
+    width: 90%; max-width: 500px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+}
+#testMicStatus {
+    color: var(--text2); font-size: 0.85em;
+    text-align: center;
+}
+#testMicAudio {
+    width: 100%; max-width: 400px;
+    height: 40px;
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(233,69,96,0.6); }
+    50%      { box-shadow: 0 0 0 18px rgba(233,69,96,0); }
+}
+#voiceStatus {
+    color: var(--text2);
+    font-size: 0.85em;
+    min-height: 1.2em;
+    text-align: center;
+}
+#transcript {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    width: 90%;
+    max-width: 500px;
+    min-height: 2em;
+    color: var(--accent2);
+    font-style: italic;
+    font-size: 0.95em;
+    display: none;
+}
+#aiReply {
+    color: var(--green);
+    font-size: 0.95em;
+    text-align: center;
+    max-width: 500px;
+    min-height: 1.2em;
+}
+#undoBar {
+    display: none;
+    background: var(--accent);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 0.9em;
+    animation: undoSlide 0.3s ease;
+}
+#undoBar.visible { display: flex; }
+#undoBar button {
+    background: rgba(255,255,255,0.25);
+    color: #fff;
+    border: none;
+    padding: 4px 14px;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95em;
+}
+#undoBar button:hover { background: rgba(255,255,255,0.4); }
+#undoBar .undo-timer {
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    overflow: hidden;
+}
+#undoBar .undo-timer-fill {
+    height: 100%;
+    background: #fff;
+    width: 100%;
+    animation: undoCountdown 60s linear forwards;
+}
+@keyframes undoSlide { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes undoCountdown { from { width:100%; } to { width:0%; } }
+
+/* Task list */
+.task-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.task-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.task-card.done { opacity: 0.5; }
+.task-card.done .task-text { text-decoration: line-through; }
+.task-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.task-text {
+    flex: 1;
+    font-size: 1.05em;
+    line-height: 1.3;
+    word-break: break-word;
+}
+.task-meta { color: var(--text2); font-size: 0.7em; }
+.task-actions {
+    display: none;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+}
+.task-card.expanded .task-actions {
+    display: flex;
+}
+
+/* Add form */
+.add-area {
+    padding: 8px 12px;
+    display: flex;
+    gap: 8px;
+}
+.add-area input {
+    flex: 1;
+    background: var(--surface);
+    border: 2px solid var(--card);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 1em;
+    padding: 10px 12px;
+    outline: none;
+}
+.add-area input:focus { border-color: var(--accent2); }
+
+/* Modal */
+.modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 450px;
+}
+.modal h2 { margin-bottom: 16px; }
+.modal textarea {
+    width: 100%;
+    min-height: 100px;
+    background: var(--bg);
+    border: 2px solid var(--card);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1.1em;
+    padding: 12px;
+    outline: none;
+    resize: vertical;
+}
+.modal textarea:focus { border-color: var(--accent2); }
+.modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+
+/* Toolbar bottom */
+.toolbar {
+    flex-shrink: 0;
+    background: var(--surface);
+    border-top: 2px solid var(--card);
+    padding: 8px 12px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    z-index: 100;
+}
+.toolbar-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
+.cost-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75em;
+    color: var(--text2);
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.cost-info span {
+    background: rgba(255,255,255,0.06);
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+.task-num {
+    font-size: 1.5em;
+    font-weight: 800;
+    color: var(--accent2);
+    min-width: 32px;
+    text-align: center;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.task-card.done .task-num { color: var(--done); }
+
+/* Car mode: wider screens get bigger touch targets */
+@media (min-width: 600px) {
+    .voice-area { padding: 16px; gap: 12px; }
+    #voiceBtn { padding: 32px 20px; font-size: 1.4em; }
+    .task-list { padding: 12px; gap: 10px; }
+    .task-card { padding: 14px 16px; }
+    .task-text { font-size: 1.1em; line-height: 1.4; }
+    .task-num { font-size: 1.8em; min-width: 40px; }
+    .btn-sm { font-size: 1em; padding: 12px 18px; }
+    .add-area input { font-size: 1.1em; padding: 14px 16px; }
+}
+
+@media (max-width: 400px) {
+    .btn { font-size: 1em; padding: 10px 14px; }
+    #voiceBtn { font-size: 1.1em; padding: 12px; }
+}
+</style>
+</head>
+<body>
+<script src="webcar-ai-api.js"></script>
+
+<!-- PIN Screen -->
+<div class="pin-screen" id="pinScreen">
+    <h2>Introdueix el PIN</h2>
+    <div class="pin-dots" id="pinDots">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+    <div class="pin-pad" id="pinPad">
+        <div class="pin-key" data-k="1">1</div><div class="pin-key" data-k="2">2</div><div class="pin-key" data-k="3">3</div>
+        <div class="pin-key" data-k="4">4</div><div class="pin-key" data-k="5">5</div><div class="pin-key" data-k="6">6</div>
+        <div class="pin-key" data-k="7">7</div><div class="pin-key" data-k="8">8</div><div class="pin-key" data-k="9">9</div>
+        <div class="pin-key wide" data-k="del">⌫</div><div class="pin-key" data-k="0">0</div>
+    </div>
+</div>
+
+<div class="app-content" id="appContent">
+
+<div class="header">
+    <h1><i class="fa-solid fa-clipboard-list"></i> WebCar Tasks</h1>
+    <span class="count" id="taskCount">0 tasks</span>
+</div>
+
+<div class="scroll-content">
+<!-- Voice control area -->
+<div class="voice-area">
+    <div class="voice-buttons">
+        <button id="voiceBtn" class="btn btn-accent" onclick="toggleVoice()">
+            <i class="fa-solid fa-microphone"></i> Voice Command
+        </button>
+        <button id="testMicBtn" class="btn btn-test-mic" onclick="toggleTestMic()">
+            <i class="fa-solid fa-headphones"></i> Test Micro
+        </button>
+    </div>
+    <div id="testMicArea" style="display:none">
+        <div id="testMicStatus"></div>
+        <audio id="testMicAudio" controls style="display:none"></audio>
+    </div>
+    <div id="voiceStatus"></div>
+    <div id="transcript"></div>
+    <div id="aiReply"></div>
+    <div id="undoBar"><span id="undoText"></span><button onclick="undoRestore()"><i class="fa-solid fa-rotate-left"></i> Undo</button><div class="undo-timer"><div class="undo-timer-fill" id="undoTimerFill"></div></div></div>
+</div>
+
+<!-- Manual add -->
+<form class="add-area" onsubmit="return addManual()">
+    <input type="text" id="addInput" placeholder="Type a new task..." autocomplete="off">
+    <button type="submit" class="btn btn-green"><i class="fa-solid fa-plus"></i></button>
+</form>
+
+<!-- Task list -->
+<div class="task-list" id="taskList"></div>
+</div><!-- end scroll-content -->
+
+<!-- Bottom toolbar -->
+<div class="toolbar">
+    <div class="toolbar-row">
+        <button class="btn btn-ghost btn-sm" onclick="loadTasks()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+        <button class="btn btn-danger btn-sm" onclick="clearDone()"><i class="fa-solid fa-trash-can"></i> Clear Done</button>
+    </div>
+    <div class="cost-info" id="costInfo">
+        <span id="costLast" title="Last request cost"><i class="fa-solid fa-coins"></i> $0.000</span>
+        <span id="costTotal" title="Accumulated total">Σ $0.000</span>
+        <button class="btn btn-ghost btn-sm" onclick="resetCost()" style="padding:4px 8px;font-size:0.75em" title="Reset total"><i class="fa-solid fa-rotate-left"></i></button>
+    </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h2><i class="fa-solid fa-pen"></i> Edit Task</h2>
+        <textarea id="editText"></textarea>
+        <div class="modal-btns">
+            <button class="btn btn-ghost" onclick="closeEdit()" style="flex:1">Cancel</button>
+            <button class="btn btn-green" onclick="saveEdit()" style="flex:1">Save</button>
+        </div>
+    </div>
+</div>
+
+</div><!-- /app-content -->
+
+<script>
+// ── PIN gate ──
+var PIN_CODE = '3517';
+var PIN_SESSION_KEY = 'webcar_pin_ts';
+var PIN_TTL = 60 * 60 * 1000;
+function isPinSessionValid() { var t = parseInt(localStorage.getItem(PIN_SESSION_KEY) || '0', 10); return (Date.now() - t) < PIN_TTL; }
+function isPinDisabled() { return new URLSearchParams(location.search).get('PINSecurity') === '0'; }
+function grantAccess() {
+    localStorage.setItem(PIN_SESSION_KEY, '' + Date.now());
+    document.getElementById('pinScreen').style.display = 'none';
+    var ac = document.getElementById('appContent'); ac.style.display = 'flex';
+    initApp();
+}
+(function() {
+    var buf = '';
+    var dots = document.querySelectorAll('#pinDots .dot');
+    function upd() { for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('filled', i < buf.length); }
+    function handleKey(k) {
+        if (k === 'del') { buf = buf.slice(0, -1); upd(); return; }
+        if (buf.length >= 4) return;
+        buf += k; upd();
+        if (buf.length === 4) {
+            if (buf === PIN_CODE) { grantAccess(); }
+            else { var d = document.getElementById('pinDots'); d.classList.add('shake'); setTimeout(function(){ d.classList.remove('shake'); }, 400); buf = ''; setTimeout(upd, 350); }
+        }
+    }
+    document.getElementById('pinPad').addEventListener('click', function(e) { var k = e.target.getAttribute('data-k'); if (k) handleKey(k); });
+    if (isPinDisabled() || isPinSessionValid()) { grantAccess(); } else { document.getElementById('pinScreen').style.display = 'flex'; }
+})();
+
+function initApp() {
+// ==================
+// State
+// ==================
+let tasks = [];
+let editId = null;
+let isListening = false;
+let recognition = null;
+let synthVoice = null;
+
+// ==================
+// API helpers
+// ==================
+const BASE = location.pathname;
+
+async function api(action, body) {
+    const fd = new FormData();
+    if (body) Object.keys(body).forEach(k => fd.append(k, body[k]));
+    const r = await fetch(BASE + '?api=' + action, { method: 'POST', body: fd });
+    return r.json();
+}
+
+// ==================
+// Task rendering
+// ==================
+function render() {
+    const el = document.getElementById('taskList');
+    document.getElementById('taskCount').textContent = tasks.length + ' task' + (tasks.length !== 1 ? 's' : '');
+    if (!tasks.length) {
+        el.innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px 0;font-size:1.2em">No tasks yet.<br>Use the voice button or type one below.</div>';
+        return;
+    }
+    el.innerHTML = tasks.map((t, i) => `
+        <div class="task-card ${t.done ? 'done' : ''}" onclick="toggleActions(this, event)">
+            <div class="task-top">
+                <span class="task-num">${i + 1}</span>
+                <span style="font-size:1.3em;cursor:pointer" onclick="event.stopPropagation();toggle(${t.id})">${t.done ? '<i class="fa-solid fa-square-check" style="color:var(--green)"></i>' : '<i class="fa-regular fa-square"></i>'}</span>
+                <div>
+                    <div class="task-text">${esc(t.text)}</div>
+                    <div class="task-meta">#${t.id} &middot; ${t.created || ''}</div>
+                </div>
+            </div>
+            <div class="task-actions">
+                <button class="btn btn-blue btn-sm" onclick="event.stopPropagation();openEdit(${t.id})"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();copyText(${t.id})"><i class="fa-solid fa-clipboard"></i> Copy</button>
+                <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();del(${t.id})"><i class="fa-solid fa-trash"></i> Delete</button>
+                ${i > 0 ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();move(${t.id},'up')"><i class="fa-solid fa-arrow-up"></i></button>` : ''}
+                ${i < tasks.length - 1 ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();move(${t.id},'down')"><i class="fa-solid fa-arrow-down"></i></button>` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function toggleActions(card, e) {
+    // Collapse any other expanded card
+    document.querySelectorAll('.task-card.expanded').forEach(c => {
+        if (c !== card) c.classList.remove('expanded');
+    });
+    card.classList.toggle('expanded');
+}
+
+// ==================
+// CRUD
+// ==================
+async function loadTasks() {
+    const r = await api('list');
+    if (r.ok) { tasks = r.tasks; render(); }
+}
+
+async function addManual() {
+    const inp = document.getElementById('addInput');
+    const text = inp.value.trim();
+    if (!text) return false;
+    const r = await api('add', { text });
+    if (r.ok) { tasks = r.tasks; render(); inp.value = ''; }
+    return false;
+}
+
+async function del(id) {
+    const r = await api('delete', { id });
+    if (r.ok) { tasks = r.tasks; render(); }
+}
+
+async function toggle(id) {
+    const r = await api('toggle', { id });
+    if (r.ok) { tasks = r.tasks; render(); }
+}
+
+async function move(id, dir) {
+    const r = await api('move', { id, dir });
+    if (r.ok) { tasks = r.tasks; render(); }
+}
+
+function openEdit(id) {
+    editId = id;
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('editText').value = t.text;
+    document.getElementById('editModal').classList.add('open');
+}
+
+function closeEdit() {
+    editId = null;
+    document.getElementById('editModal').classList.remove('open');
+}
+
+async function saveEdit() {
+    const text = document.getElementById('editText').value.trim();
+    if (!text || editId === null) return;
+    const r = await api('edit', { id: editId, text });
+    if (r.ok) { tasks = r.tasks; render(); }
+    closeEdit();
+}
+
+async function clearDone() {
+    const r = await api('cleardone');
+    if (r.ok) { tasks = r.tasks; render(); }
+}
+
+function copyText(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t.text).then(() => showCopyFeedback(id));
+    } else {
+        // Fallback for older WebViews
+        const ta = document.createElement('textarea');
+        ta.value = t.text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopyFeedback(id);
+    }
+}
+
+function showCopyFeedback(id) {
+    const cards = document.querySelectorAll('.task-card');
+    for (const card of cards) {
+        const btn = card.querySelector('[onclick*="copyText(' + id + ')"]');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-clipboard"></i> Copy'; }, 1500);
+            break;
+        }
+    }
+}
+
+// ==================
+// Voice + AI
+// ==================
+let voiceTimeout = null;
+let speechDetected = false;
+let finalTranscript = '';
+let recognitionRetries = 0;
+const MAX_RETRIES = 3;
+const MAX_LISTEN_TIME = 12000; // 12s max listening
+
+function initSpeech() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+        document.getElementById('voiceStatus').textContent = '⚠ Speech recognition not supported in this browser';
+        document.getElementById('voiceBtn').disabled = true;
+        return;
+    }
+    recognition = new SR();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.lang = 'ca-ES';
+
+    recognition.onstart = () => {
+        isListening = true;
+        speechDetected = false;
+        finalTranscript = '';
+        document.getElementById('voiceBtn').classList.add('listening');
+        document.getElementById('voiceBtn').innerHTML = '<i class="fa-solid fa-circle" style="color:#ff4444"></i> Listening...';
+        document.getElementById('voiceStatus').textContent = 'Parla la comanda...';
+        document.getElementById('transcript').style.display = 'block';
+        document.getElementById('transcript').textContent = '';
+        document.getElementById('aiReply').textContent = '';
+
+        // Safety timeout: max 12s listening
+        clearTimeout(voiceTimeout);
+        voiceTimeout = setTimeout(() => {
+            if (isListening) {
+                recognition.stop();
+            }
+        }, MAX_LISTEN_TIME);
+    };
+
+    recognition.onspeechstart = () => {
+        speechDetected = true;
+        // Clear the max timeout — restart silence timer on each result
+        clearTimeout(voiceTimeout);
+    };
+
+    recognition.onresult = (e) => {
+        let interim = '';
+        let final_ = '';
+        for (let i = 0; i < e.results.length; i++) {
+            if (e.results[i].isFinal) {
+                final_ += e.results[i][0].transcript;
+            } else {
+                interim += e.results[i][0].transcript;
+            }
+        }
+        if (final_) finalTranscript = final_;
+        document.getElementById('transcript').textContent = final_ || interim;
+
+        // Reset safety timeout on each result
+        clearTimeout(voiceTimeout);
+        voiceTimeout = setTimeout(() => {
+            if (isListening) recognition.stop();
+        }, MAX_LISTEN_TIME);
+    };
+
+    recognition.onend = () => {
+        clearTimeout(voiceTimeout);
+        const wasListening = isListening;
+        isListening = false;
+        document.getElementById('voiceBtn').classList.remove('listening');
+        document.getElementById('voiceBtn').innerHTML = '<i class="fa-solid fa-microphone"></i> Voice Command';
+
+        const text = (finalTranscript || document.getElementById('transcript').textContent || '').trim();
+
+        // If ended too quickly without speech and we haven't retried too much, auto-retry
+        if (!speechDetected && !text && wasListening && recognitionRetries < MAX_RETRIES) {
+            recognitionRetries++;
+            document.getElementById('voiceStatus').textContent = 'Reintentant... Parla ara.';
+            setTimeout(() => {
+                try { recognition.start(); } catch(e) {}
+            }, 300);
+            return;
+        }
+
+        recognitionRetries = 0;
+        if (text) {
+            processWithAI(text);
+        } else {
+            document.getElementById('voiceStatus').textContent = 'No s\'ha detectat veu. Torna a intentar-ho.';
+        }
+    };
+
+    recognition.onerror = (e) => {
+        clearTimeout(voiceTimeout);
+
+        // 'no-speech' error → auto-retry instead of giving up
+        if (e.error === 'no-speech' && recognitionRetries < MAX_RETRIES) {
+            recognitionRetries++;
+            document.getElementById('voiceStatus').textContent = 'No s\'ha detectat veu, reintentant...';
+            setTimeout(() => {
+                try { recognition.start(); } catch(ex) {}
+            }, 300);
+            return;
+        }
+
+        isListening = false;
+        recognitionRetries = 0;
+        document.getElementById('voiceBtn').classList.remove('listening');
+        document.getElementById('voiceBtn').innerHTML = '<i class="fa-solid fa-microphone"></i> Voice Command';
+        if (e.error === 'not-allowed') {
+            document.getElementById('voiceStatus').textContent = '⚠ Accés al micròfon denegat. Revisa permisos.';
+        } else if (e.error === 'no-speech') {
+            document.getElementById('voiceStatus').textContent = 'No s\'ha detectat veu. Torna a intentar-ho.';
+        } else if (e.error !== 'aborted') {
+            document.getElementById('voiceStatus').textContent = 'Error: ' + e.error;
+        }
+    };
+}
+
+function toggleVoice() {
+    if (isListening) {
+        clearTimeout(voiceTimeout);
+        recognitionRetries = MAX_RETRIES; // prevent auto-retry on manual stop
+        recognition.stop();
+    } else {
+        // Stop any TTS still speaking before listening, so the mic doesn't
+        // pick up the app's own voice (echo → recognition of our own output).
+        try { if (window.AndroidTTS && window.AndroidTTS.cancel) window.AndroidTTS.cancel(); } catch(e) {}
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch(e) {}
+        recognitionRetries = 0;
+        try { recognition.start(); } catch(e) { /* already started */ }
+    }
+}
+
+/* === Test Microphone Recording === */
+let testMicRecorder = null;
+let testMicChunks = [];
+let testMicRecording = false;
+
+window.toggleTestMic = function() {
+    if (testMicRecording) {
+        stopTestMic();
+    } else {
+        startTestMic();
+    }
+}
+
+async function startTestMic() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+            }
+        });
+        
+        // Choose best supported MIME type
+        var mimeType = 'audio/webm;codecs=opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = 'audio/webm';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'audio/ogg;codecs=opus';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = '';
+                }
+            }
+        }
+        
+        testMicRecorder = mimeType 
+            ? new MediaRecorder(stream, { mimeType: mimeType })
+            : new MediaRecorder(stream);
+        testMicChunks = [];
+
+        testMicRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) testMicChunks.push(e.data);
+        };
+
+        testMicRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(testMicChunks, { type: testMicRecorder.mimeType || 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            const audio = document.getElementById('testMicAudio');
+            audio.src = url;
+            audio.style.display = 'block';
+            document.getElementById('testMicStatus').textContent = '✅ Gravació completada. Reprodueix per comprovar la qualitat.';
+        };
+
+        testMicRecorder.start();
+        testMicRecording = true;
+        document.getElementById('testMicBtn').classList.add('recording');
+        document.getElementById('testMicBtn').innerHTML = '<i class="fa-solid fa-circle" style="color:#ff4444"></i> Gravant...';
+        document.getElementById('testMicArea').style.display = 'flex';
+        document.getElementById('testMicAudio').style.display = 'none';
+        document.getElementById('testMicStatus').textContent = '🔴 Gravant... Parla i prem per aturar.';
+    } catch (err) {
+        document.getElementById('testMicArea').style.display = 'flex';
+        document.getElementById('testMicStatus').textContent = '⚠ No s\'ha pogut accedir al micròfon: ' + err.message;
+    }
+}
+
+function stopTestMic() {
+    if (testMicRecorder && testMicRecorder.state !== 'inactive') {
+        testMicRecorder.stop();
+    }
+    testMicRecording = false;
+    document.getElementById('testMicBtn').classList.remove('recording');
+    document.getElementById('testMicBtn').innerHTML = '<i class="fa-solid fa-headphones"></i> Test Micro';
+}
+
+let chatHistory = [];
+const MAX_HISTORY = 6; // 3 exchanges (user+model)
+let undoPrev = null;
+let undoTimer = null;
+
+function showUndo(prevTasks, actionTypes) {
+    undoPrev = prevTasks;
+    const labels = { delete: 'eliminat', edit: 'modificat', toggle: 'canviat' };
+    const what = [...new Set(actionTypes.filter(t => labels[t]).map(t => labels[t]))].join(' / ') || 'modificat';
+    document.getElementById('undoText').textContent = 'Tasca ' + what + '.';
+    const bar = document.getElementById('undoBar');
+    bar.classList.add('visible');
+    // Reset timer animation
+    const fill = document.getElementById('undoTimerFill');
+    fill.style.animation = 'none';
+    fill.offsetHeight; // reflow
+    fill.style.animation = 'undoCountdown 60s linear forwards';
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 60000);
+}
+function hideUndo() {
+    document.getElementById('undoBar').classList.remove('visible');
+    undoPrev = null;
+    clearTimeout(undoTimer);
+}
+async function undoRestore() {
+    if (!undoPrev) return;
+    const snapshot = JSON.parse(JSON.stringify(undoPrev));
+    hideUndo();
+    try {
+        const r = await api('restore', { tasks: JSON.stringify(snapshot) });
+        if (r.ok) {
+            tasks = r.tasks;
+            render();
+            playSound('success');
+        } else {
+            console.error('Undo restore failed:', r.error);
+            // Fallback: apply locally and save each task
+            tasks = snapshot;
+            render();
+        }
+    } catch(e) {
+        console.error('Undo error:', e);
+        tasks = snapshot;
+        render();
+    }
+}
+
+async function processWithAI(transcript) {
+    document.getElementById('voiceStatus').textContent = '🤖 Processing with AI...';
+    try {
+        const r = await api('ai', { transcript, history: JSON.stringify(chatHistory) });
+        if (r.ok) {
+            // Store conversation turn
+            chatHistory.push({ role: 'user', text: transcript });
+            chatHistory.push({ role: 'model', text: r.aiRaw || r.speak || '' });
+            if (chatHistory.length > MAX_HISTORY) chatHistory = chatHistory.slice(-MAX_HISTORY);
+
+            tasks = r.tasks;
+            render();
+            // Show undo if destructive actions
+            if (r.prevTasks) {
+                showUndo(r.prevTasks, r.actionTypes || []);
+            }
+            // Update token cost
+            if (r.usage) updateCost(r.usage);
+            // Determine sound type
+            const types = r.actionTypes || [];
+            if (types.length > 0) {
+                playSound('success');
+            }
+            if (r.speak) {
+                document.getElementById('aiReply').textContent = r.speak;
+                speak(r.speak);
+            }
+            document.getElementById('voiceStatus').textContent = 'Done ✓';
+        } else {
+            playSound('error');
+            document.getElementById('voiceStatus').textContent = '⚠ ' + (r.error || 'AI error');
+            document.getElementById('aiReply').textContent = r.error || '';
+        }
+    } catch (err) {
+        playSound('error');
+        document.getElementById('voiceStatus').textContent = '⚠ Network error';
+    }
+}
+
+// TTS for AI confirmation — prefer native Android bridge, fall back to Web Speech API
+function speak(text) {
+    // Android WebView doesn't support speechSynthesis; use native TTS bridge
+    if (window.AndroidTTS && window.AndroidTTS.isAvailable()) {
+        window.AndroidTTS.speak(text);
+        return;
+    }
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    if (synthVoice) u.voice = synthVoice;
+    window.speechSynthesis.speak(u);
+}
+
+// Pick best TTS voice
+function pickVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    // Prefer Catalan, then Spanish, then default
+    synthVoice = voices.find(v => v.lang.startsWith('ca'))
+              || voices.find(v => v.lang.startsWith('es'))
+              || null;
+}
+
+// ==================
+// Sound feedback (Howler.js)
+// ==================
+let sndSuccess = null;
+let sndError = null;
+
+function initSounds() {
+    try {
+        sndSuccess = new Howl({
+            src: ['data:audio/wav;base64,' + buildToneB64('success')],
+            volume: 0.4
+        });
+        sndError = new Howl({
+            src: ['data:audio/wav;base64,' + buildToneB64('error')],
+            volume: 0.4
+        });
+    } catch(e) { /* Howler not available */ }
+}
+
+function buildToneB64(type) {
+    // Generate a short WAV tone in memory
+    const sampleRate = 22050;
+    const duration = type === 'success' ? 0.45 : 0.4;
+    const numSamples = Math.floor(sampleRate * duration);
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    // WAV header
+    const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+    // Generate samples
+    for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+        const env = Math.max(0, 1 - t / duration); // linear fade
+        if (type === 'success') {
+            // Rising chime: C5 → E5 → G5
+            const freq = t < 0.15 ? 523.25 : t < 0.30 ? 659.25 : 783.99;
+            sample = Math.sin(2 * Math.PI * freq * t) * env * 0.35;
+        } else {
+            // Low buzz
+            const freq = t < 0.2 ? 200 : 150;
+            const raw = Math.sin(2 * Math.PI * freq * t);
+            sample = (raw > 0 ? 1 : -1) * env * 0.25; // square-ish
+        }
+        view.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, sample * 32767)), true);
+    }
+    // Base64 encode
+    const bytes = new Uint8Array(buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+}
+
+function playSound(type) {
+    try {
+        if (type === 'success') sndSuccess.play();
+        else sndError.play();
+    } catch(e) { /* audio not available */ }
+}
+
+// ==================
+// Token cost tracking
+// ==================
+// Gemini 2.5 Flash pricing (per 1M tokens): input $0.15, output $0.60 (under 200k context)
+const COST_PER_INPUT_TOKEN  = 0.15 / 1000000;
+const COST_PER_OUTPUT_TOKEN = 0.60 / 1000000;
+
+function loadAccumulatedCost() {
+    return parseFloat(localStorage.getItem('webcar_tasks_cost_total') || '0');
+}
+function saveAccumulatedCost(v) {
+    localStorage.setItem('webcar_tasks_cost_total', v.toFixed(6));
+}
+
+function updateCost(usage) {
+    const inCost  = (usage.input  || 0) * COST_PER_INPUT_TOKEN;
+    const outCost = (usage.output || 0) * COST_PER_OUTPUT_TOKEN;
+    const reqCost = inCost + outCost;
+    let total = loadAccumulatedCost() + reqCost;
+    saveAccumulatedCost(total);
+    document.getElementById('costLast').innerHTML  = '<i class="fa-solid fa-coins"></i> $' + reqCost.toFixed(4);
+    document.getElementById('costTotal').textContent = 'Σ $' + total.toFixed(4);
+}
+
+function resetCost() {
+    saveAccumulatedCost(0);
+    document.getElementById('costTotal').textContent = 'Σ $0.0000';
+}
+
+function renderCost() {
+    const total = loadAccumulatedCost();
+    document.getElementById('costTotal').textContent = 'Σ $' + total.toFixed(4);
+}
+
+// ==================
+// Init
+// ==================
+// Expose functions used by inline onclick handlers to global scope
+window.toggleVoice = toggleVoice;
+window.addManual = addManual;
+window.loadTasks = loadTasks;
+window.clearDone = clearDone;
+window.resetCost = resetCost;
+window.undoRestore = undoRestore;
+window.toggleActions = toggleActions;
+window.toggle = toggle;
+window.del = del;
+window.move = move;
+window.openEdit = openEdit;
+window.closeEdit = closeEdit;
+window.saveEdit = saveEdit;
+window.copyText = copyText;
+
+loadTasks();
+initSpeech();
+initSounds();
+renderCost();
+if ('speechSynthesis' in window) {
+    speechSynthesis.onvoiceschanged = pickVoice;
+    pickVoice();
+}
+} // end initApp
+</script>
+</body>
+</html>

@@ -1,0 +1,1021 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rellotge - WebCar</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #0a0a14;
+    color: #E0E0E0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    user-select: none;
+}
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    background: #10101e;
+    border-bottom: 1px solid #222;
+    flex-shrink: 0;
+    min-height: 32px;
+}
+.header h1 { font-size: 14px; font-weight: 600; color: #90CAF9; }
+.header-date { font-size: 11px; color: #546E7A; }
+
+.clocks {
+    flex: 1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #333 transparent;
+}
+
+.clock-card {
+    flex: 0 0 auto;
+    min-width: 180px;
+    max-width: 300px;
+    background: linear-gradient(145deg, #141428 0%, #0d0d1e 100%);
+    border: 1px solid #1e1e3a;
+    border-radius: 14px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+.clock-card.base {
+    border-color: #64B5F6;
+    box-shadow: 0 0 18px rgba(100,181,246,0.18), inset 0 0 30px rgba(100,181,246,0.04);
+}
+.base-badge {
+    display: none;
+    font-size: clamp(7px, 1vw, 10px);
+    font-weight: 700;
+    color: #64B5F6;
+    background: rgba(100,181,246,0.12);
+    padding: 1px 7px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+.clock-card.base .base-badge { display: inline-block; }
+.clock-card::after {
+    content: '';
+    position: absolute;
+    top: -30%;
+    left: -30%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(circle, rgba(100,181,246,0.04) 0%, transparent 70%);
+    pointer-events: none;
+}
+.clock-city {
+    font-size: clamp(11px, 2vw, 16px);
+    font-weight: 700;
+    color: #E3F2FD;
+    text-align: center;
+    line-height: 1.2;
+}
+.clock-country {
+    font-size: clamp(9px, 1.2vw, 12px);
+    color: #546E7A;
+    font-weight: 600;
+}
+.clock-time {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 200;
+    color: #fff;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+.clock-time .seconds {
+    font-size: clamp(12px, 2vw, 22px);
+    color: #546E7A;
+    font-weight: 300;
+}
+.clock-date {
+    font-size: clamp(10px, 1.4vw, 14px);
+    color: #455A64;
+}
+.clock-tz {
+    font-size: clamp(8px, 1vw, 11px);
+    color: #37474F;
+    margin-top: 1px;
+}
+.clock-diff {
+    font-size: clamp(9px, 1.2vw, 12px);
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 8px;
+    margin-top: 1px;
+}
+.diff-same { background: rgba(76,175,80,0.15); color: #66BB6A; }
+.diff-ahead { background: rgba(255,152,0,0.15); color: #FFB74D; }
+.diff-behind { background: rgba(100,181,246,0.15); color: #64B5F6; }
+
+/* Day/night indicator */
+.daynight {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+.daynight.day { background: #FDD835; box-shadow: 0 0 6px #FDD835; }
+.daynight.night { background: #546E7A; box-shadow: 0 0 6px #263238; }
+
+/* Analog clock — scales with card */
+.analog {
+    width: clamp(60px, 10vw, 100px);
+    height: clamp(60px, 10vw, 100px);
+    border-radius: 50%;
+    border: 2px solid #1e1e3a;
+    position: relative;
+    margin: 3px 0;
+    background: radial-gradient(circle, #141428 60%, #0d0d1e 100%);
+}
+.analog .tick {
+    position: absolute;
+    width: 1px;
+    height: 5%;
+    background: #37474F;
+    top: 3%;
+    left: 50%;
+    transform-origin: 0 calc(50% / 0.05 * 0.47);
+}
+.analog .tick.major { height: 8%; width: 2px; background: #546E7A; }
+.hand {
+    position: absolute;
+    bottom: 50%;
+    left: 50%;
+    transform-origin: 50% 100%;
+    border-radius: 2px;
+}
+.hand-hour { width: 3px; height: 28%; background: #E0E0E0; margin-left: -1.5px; }
+.hand-min  { width: 2px; height: 38%; background: #90CAF9; margin-left: -1px; }
+.hand-sec  { width: 1px; height: 42%; background: #EF5350; margin-left: -0.5px; }
+.hand-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #EF5350;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.loading {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.spinner {
+    width: 36px; height: 36px;
+    border: 3px solid #222;
+    border-top-color: #64B5F6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* If very few cards, allow them to wrap vertically on tall narrow screens */
+@media (max-width: 480px) {
+    .clocks { flex-wrap: nowrap; gap: 4px; padding: 4px; }
+    .clock-card { min-width: 160px; padding: 8px 6px; }
+}
+
+.header-actions { display: flex; gap: 6px; }
+.header-btn {
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #444;
+    background: transparent;
+    color: #AAA;
+    cursor: pointer;
+}
+.header-btn:active { background: #333; }
+
+/* Drag-scroll cursor */
+.clocks.dragging { cursor: grabbing !important; scroll-snap-type: none; }
+.clocks.dragging .clock-card { pointer-events: none; }
+.clocks { cursor: grab; }
+
+/* CRUD modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+.modal-overlay.visible { display: flex; }
+.modal {
+    background: #141428;
+    border: 1px solid #1e1e3a;
+    border-radius: 16px;
+    padding: 20px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+.modal h2 { font-size: 16px; color: #90CAF9; margin-bottom: 12px; }
+.modal-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #0a0a14;
+    color: #fff;
+    font-size: 15px;
+    margin-bottom: 10px;
+    outline: none;
+}
+.modal-input:focus { border-color: #90CAF9; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-btn {
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+.modal-btn.cancel { background: #333; color: #AAA; }
+.modal-btn.save { background: #1565C0; color: #fff; }
+.modal-btn:active { opacity: 0.8; }
+.zone-list { margin-bottom: 12px; }
+.zone-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    margin-bottom: 4px;
+}
+.zone-row .zone-name { flex: 1; font-size: 14px; }
+.zone-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.08);
+    color: #AAA;
+}
+.zone-btn:active { background: rgba(255,255,255,0.15); }
+.zone-btn.delete { color: #EF5350; }
+
+/* Tab bar */
+.tab-bar{display:flex;background:#10101e;border-bottom:1px solid #222;flex-shrink:0;overflow-x:auto}
+.tab-btn{flex:1;padding:7px 4px;border:none;background:transparent;color:#546E7A;font-size:clamp(10px,2.2vw,12px);font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s}
+.tab-btn.active{color:#90CAF9;border-bottom-color:#64B5F6}
+.tab-btn:active{background:rgba(255,255,255,.04)}
+.panel{display:none;flex:1;min-height:0}
+.panel.active{display:flex}
+
+/* Stopwatch */
+.sw-panel{flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.sw-display{font-size:clamp(40px,12vw,72px);font-weight:200;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.sw-display .sw-ms{font-size:clamp(20px,5vw,32px);color:#546E7A}
+.sw-controls{display:flex;gap:16px}
+.sw-btn{padding:14px 28px;border-radius:14px;border:none;font-size:clamp(14px,3vw,18px);font-weight:600;cursor:pointer;min-width:90px}
+.sw-btn.start{background:#1B5E20;color:#A5D6A7}
+.sw-btn.stop{background:#B71C1C;color:#EF9A9A}
+.sw-btn.reset{background:#333;color:#AAA}
+.sw-btn.lap{background:#0D47A1;color:#90CAF9}
+.sw-btn:active{opacity:.8}
+.sw-btn:disabled{opacity:.3;cursor:default}
+.sw-laps{width:100%;max-width:400px;flex:1;overflow-y:auto;margin-top:8px}
+.sw-lap{display:flex;justify-content:space-between;padding:6px 12px;font-size:clamp(12px,2.5vw,15px);color:#78909C;border-bottom:1px solid #1e1e3a;font-variant-numeric:tabular-nums}
+.sw-lap .lap-num{color:#546E7A}
+.sw-lap .lap-time{color:#E0E0E0}
+
+/* Countdown */
+.cd-panel{flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.cd-display{font-size:clamp(44px,13vw,80px);font-weight:200;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.cd-display.alarm{color:#EF5350;animation:cdBlink .5s infinite}
+@keyframes cdBlink{50%{opacity:.3}}
+.cd-presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cd-preset{padding:10px 18px;border-radius:10px;border:1px solid #333;background:rgba(255,255,255,.04);color:#E0E0E0;font-size:clamp(13px,3vw,16px);cursor:pointer;font-weight:500}
+.cd-preset:active{background:rgba(255,255,255,.1)}
+.cd-custom{display:flex;gap:6px;align-items:center}
+.cd-custom input{width:60px;padding:8px;border-radius:8px;border:1px solid #444;background:#0a0a14;color:#fff;font-size:16px;text-align:center;outline:none}
+.cd-custom input:focus{border-color:#64B5F6}
+.cd-custom label{color:#546E7A;font-size:13px}
+.cd-controls{display:flex;gap:12px}
+
+/* Alarms */
+.al-panel{flex-direction:column;padding:16px;gap:12px;overflow-y:auto}
+.al-header{display:flex;justify-content:space-between;align-items:center}
+.al-title{font-size:clamp(14px,3vw,18px);color:#90CAF9;font-weight:600}
+.al-add-btn{padding:8px 16px;border-radius:10px;border:none;background:#1565C0;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.al-add-btn:active{background:#0D47A1}
+.al-empty{color:#546E7A;text-align:center;padding:40px 0;font-size:15px}
+.al-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(145deg,#141428,#0d0d1e);border:1px solid #1e1e3a;border-radius:12px}
+.al-time{font-size:clamp(24px,6vw,36px);font-weight:300;color:#fff;font-variant-numeric:tabular-nums;flex:1}
+.al-label-text{font-size:12px;color:#546E7A}
+.al-item.disabled .al-time{color:#455A64}
+.al-toggle{width:44px;height:24px;border-radius:12px;border:none;background:#333;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.al-toggle.on{background:#1B5E20}
+.al-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#AAA;transition:transform .2s,background .2s}
+.al-toggle.on::after{transform:translateX(20px);background:#A5D6A7}
+.al-del{width:32px;height:32px;border-radius:8px;border:none;background:rgba(255,255,255,.05);color:#EF5350;font-size:16px;cursor:pointer;flex-shrink:0}
+.al-del:active{background:rgba(255,255,255,.1)}
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .header{padding:8px 14px;min-height:44px}
+body.aa-mode .header h1{font-size:18px}
+body.aa-mode .header-date{font-size:13px}
+body.aa-mode .header-btn{padding:8px 16px;font-size:14px;border-radius:16px}
+body.aa-mode .tab-btn{padding:12px 8px;font-size:14px}
+body.aa-mode .al-add-btn{padding:12px 22px;font-size:16px;border-radius:12px}
+body.aa-mode .cd-preset{padding:14px 24px;font-size:18px;border-radius:12px}
+body.aa-mode .cd-custom input{width:70px;padding:12px;font-size:18px}
+body.aa-mode .cd-custom label{font-size:15px}
+body.aa-mode .sw-btn{padding:18px 34px;font-size:18px;border-radius:16px;min-width:110px}
+body.aa-mode .al-item{padding:16px 18px;border-radius:14px}
+body.aa-mode .al-toggle{width:52px;height:28px;border-radius:14px}
+body.aa-mode .al-toggle::after{width:22px;height:22px}
+body.aa-mode .al-del{width:40px;height:40px;font-size:20px;border-radius:10px}
+body.aa-mode .zone-btn{width:36px;height:36px;font-size:16px;border-radius:10px}
+body.aa-mode .zone-row{padding:12px 14px}
+body.aa-mode .zone-row .zone-name{font-size:16px}
+body.aa-mode .modal-btn{padding:12px 24px;font-size:16px;border-radius:12px}
+body.aa-mode .modal-input{padding:14px 16px;font-size:17px}
+body.aa-mode #btnManage{padding:8px 16px;font-size:14px}
+</style>
+</head>
+<body>
+<script src="webcar-local-api.js"></script>
+
+<div class="header">
+    <h1>🕐 Rellotge</h1>
+    <div class="header-date" id="localDate"></div>
+    <div class="header-actions">
+        <button class="header-btn" id="btnManage">⚙️ Zones</button>
+        <button class="header-btn" id="btnRefresh">🔄</button>
+    </div>
+</div>
+
+<div class="tab-bar">
+    <button class="tab-btn active" data-tab="clocks">🌍 Zones</button>
+    <button class="tab-btn" data-tab="stopwatch">⏱ Cronòmetre</button>
+    <button class="tab-btn" data-tab="countdown">⏳ Enrere</button>
+    <button class="tab-btn" data-tab="alarms">⏰ Alarmes</button>
+</div>
+
+<div class="panel active clocks" id="clocksContainer" data-panel="clocks">
+    <div class="loading"><div class="spinner"></div></div>
+</div>
+
+<div class="panel sw-panel" data-panel="stopwatch">
+    <div class="sw-display" id="swDisplay">00:00<span class="sw-ms">.00</span></div>
+    <div class="sw-controls">
+        <button class="sw-btn reset" id="swReset">Reset</button>
+        <button class="sw-btn start" id="swStartStop">Iniciar</button>
+        <button class="sw-btn lap" id="swLap" disabled>Volta</button>
+    </div>
+    <div class="sw-laps" id="swLaps"></div>
+</div>
+
+<div class="panel cd-panel" data-panel="countdown">
+    <div class="cd-display" id="cdDisplay">00:00</div>
+    <div class="cd-presets" id="cdPresets">
+        <button class="cd-preset" data-secs="60">1 min</button>
+        <button class="cd-preset" data-secs="120">2 min</button>
+        <button class="cd-preset" data-secs="300">5 min</button>
+        <button class="cd-preset" data-secs="600">10 min</button>
+        <button class="cd-preset" data-secs="900">15 min</button>
+        <button class="cd-preset" data-secs="1800">30 min</button>
+        <button class="cd-preset" data-secs="3600">1 hora</button>
+    </div>
+    <div class="cd-custom">
+        <input type="number" id="cdMin" min="0" max="999" value="0" placeholder="min">
+        <label>min</label>
+        <input type="number" id="cdSec" min="0" max="59" value="0" placeholder="seg">
+        <label>seg</label>
+    </div>
+    <div class="cd-controls">
+        <button class="sw-btn reset" id="cdReset">Reset</button>
+        <button class="sw-btn start" id="cdStartStop">Iniciar</button>
+    </div>
+</div>
+
+<div class="panel al-panel" data-panel="alarms">
+    <div class="al-header">
+        <span class="al-title">⏰ Alarmes</span>
+        <button class="al-add-btn" id="alAdd">+ Nova</button>
+    </div>
+    <div id="alList"></div>
+</div>
+
+<!-- Manage zones modal -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h2 id="modalTitle">Gestionar zones</h2>
+        <div id="modalContent"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+    if (isAA) document.body.classList.add('aa-mode');
+
+    var BASE = location.href.split('?')[0];
+    var container = document.getElementById('clocksContainer');
+    var localDateEl = document.getElementById('localDate');
+    var zones = [];
+    var localUtcOff = -new Date().getTimezoneOffset() * 60; // local offset in seconds
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    var DAYS_CA = ['Dg','Dl','Dt','Dc','Dj','Dv','Ds'];
+    var MONTHS_CA = ['gen','feb','mar','abr','mai','jun','jul','ago','set','oct','nov','des'];
+
+    function getBaseZone() {
+        return localStorage.getItem('webcar_clock_base') || '';
+    }
+    function setBaseZone(name) {
+        localStorage.setItem('webcar_clock_base', name);
+        applyBase();
+    }
+    function applyBase() {
+        var baseName = getBaseZone();
+        var cards = container.querySelectorAll('.clock-card');
+        for (var j = 0; j < cards.length; j++) {
+            cards[j].classList.toggle('base', zones[j] && zones[j].name === baseName);
+        }
+    }
+
+    function fetchZones() {
+        fetch(BASE + '?api=zones')
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.ok) {
+                    zones = d.zones;
+                    buildClocks();
+                    tick();
+                }
+            })
+            .catch(function() {
+                container.innerHTML = '<div class="loading" style="color:#666">Error de xarxa</div>';
+            });
+    }
+
+    function buildClocks() {
+        container.innerHTML = '';
+        var baseName = getBaseZone();
+        // If no base set or base not in current zones, default to first zone
+        var found = false;
+        for (var k = 0; k < zones.length; k++) {
+            if (zones[k].name === baseName) { found = true; break; }
+        }
+        if (!found && zones.length > 0) {
+            baseName = zones[0].name;
+            localStorage.setItem('webcar_clock_base', baseName);
+        }
+
+        for (var i = 0; i < zones.length; i++) {
+            var z = zones[i];
+            var card = document.createElement('div');
+            card.className = 'clock-card' + (z.name === baseName ? ' base' : '');
+            card.setAttribute('data-offset', z.utcOff);
+            card.setAttribute('data-zone-name', z.name);
+
+            // Build analog clock ticks
+            var ticksHtml = '';
+            for (var t = 0; t < 12; t++) {
+                var deg = t * 30;
+                var cls = 'tick' + (t % 3 === 0 ? ' major' : '');
+                ticksHtml += '<div class="' + cls + '" style="transform:translateX(-50%) rotate(' + deg + 'deg)"></div>';
+            }
+
+            card.innerHTML = ''
+                + '<div class="daynight" id="dn' + i + '"></div>'
+                + '<div class="clock-city">' + esc(z.name) + '</div>'
+                + '<div class="clock-country">' + esc(z.country) + '</div>'
+                + '<div class="analog" id="analog' + i + '">'
+                + ticksHtml
+                + '<div class="hand hand-hour" id="hh' + i + '"></div>'
+                + '<div class="hand hand-min" id="hm' + i + '"></div>'
+                + '<div class="hand hand-sec" id="hs' + i + '"></div>'
+                + '<div class="hand-dot"></div>'
+                + '</div>'
+                + '<div class="clock-time" id="digi' + i + '"></div>'
+                + '<div class="clock-date" id="cdate' + i + '"></div>'
+                + '<div class="clock-diff" id="cdiff' + i + '"></div>'
+                + '<div class="clock-tz" id="ctz' + i + '">' + esc(z.tz) + '</div>'
+                + '<div class="base-badge">\u2605 BASE</div>';
+
+            card.addEventListener('click', (function(name) {
+                return function() { setBaseZone(name); };
+            })(z.name));
+
+            container.appendChild(card);
+        }
+    }
+
+    function tick() {
+        var now = new Date();
+        var utcMs = now.getTime(); // getTime() already returns UTC milliseconds
+
+        // Local date in header
+        localDateEl.textContent = DAYS_CA[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS_CA[now.getMonth()] + ' ' + now.getFullYear();
+
+        // Find base zone offset
+        var baseName = getBaseZone();
+        var baseUtcOff = localUtcOff; // fallback
+        for (var b = 0; b < zones.length; b++) {
+            if (zones[b].name === baseName) { baseUtcOff = zones[b].utcOff; break; }
+        }
+
+        for (var i = 0; i < zones.length; i++) {
+            var z = zones[i];
+            var zoneMs = utcMs + z.utcOff * 1000;
+            var d = new Date(zoneMs);
+
+            var h = d.getUTCHours();
+            var m = d.getUTCMinutes();
+            var s = d.getUTCSeconds();
+
+            // Digital
+            var digi = document.getElementById('digi' + i);
+            digi.innerHTML = pad(h) + ':' + pad(m) + '<span class="seconds">:' + pad(s) + '</span>';
+
+            // Date
+            var cdate = document.getElementById('cdate' + i);
+            cdate.textContent = DAYS_CA[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS_CA[d.getUTCMonth()];
+
+            // Difference from BASE zone
+            var diffH = (z.utcOff - baseUtcOff) / 3600;
+            var cdiff = document.getElementById('cdiff' + i);
+            if (z.name === baseName) {
+                cdiff.textContent = '\u2605 Zona base';
+                cdiff.className = 'clock-diff diff-same';
+            } else if (diffH === 0) {
+                cdiff.textContent = 'Mateixa hora';
+                cdiff.className = 'clock-diff diff-same';
+            } else {
+                var sign = diffH > 0 ? '+' : '';
+                var hInt = Math.floor(Math.abs(diffH));
+                var mRem = Math.round((Math.abs(diffH) - hInt) * 60);
+                var label = mRem ? (diffH < 0 ? '-' : '+') + hInt + 'h' + pad(mRem) : sign + diffH + 'h';
+                cdiff.textContent = label + ' vs base';
+                cdiff.className = 'clock-diff ' + (diffH > 0 ? 'diff-ahead' : 'diff-behind');
+            }
+
+            // Day/night (rough: 6-20 = day)
+            var dn = document.getElementById('dn' + i);
+            dn.className = 'daynight ' + (h >= 6 && h < 20 ? 'day' : 'night');
+
+            // Analog hands
+            var secDeg = s * 6;
+            var minDeg = m * 6 + s * 0.1;
+            var hourDeg = (h % 12) * 30 + m * 0.5;
+
+            document.getElementById('hs' + i).style.transform = 'rotate(' + secDeg + 'deg)';
+            document.getElementById('hm' + i).style.transform = 'rotate(' + minDeg + 'deg)';
+            document.getElementById('hh' + i).style.transform = 'rotate(' + hourDeg + 'deg)';
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    // ---- Mouse drag-scroll for .clocks ----
+    (function() {
+        var el = container;
+        var isDown = false, startX, scrollStart;
+        el.addEventListener('mousedown', function(e) {
+            isDown = true;
+            el.classList.add('dragging');
+            startX = e.pageX - el.offsetLeft;
+            scrollStart = el.scrollLeft;
+        });
+        el.addEventListener('mouseleave', function() { isDown = false; el.classList.remove('dragging'); });
+        el.addEventListener('mouseup', function() { isDown = false; el.classList.remove('dragging'); });
+        el.addEventListener('mousemove', function(e) {
+            if (!isDown) return;
+            e.preventDefault();
+            var x = e.pageX - el.offsetLeft;
+            el.scrollLeft = scrollStart - (x - startX);
+        });
+    })();
+
+    // ---- CRUD Modal (shared weather_zones.json) ----
+    var modalOverlay = document.getElementById('modalOverlay');
+    var modalTitle = document.getElementById('modalTitle');
+    var modalContent = document.getElementById('modalContent');
+    var WEATHER_BASE = BASE.replace('clock.php', 'weather.php');
+    var zonesList = [];
+
+    function showManageModal() {
+        fetch(WEATHER_BASE + '?api=zones')
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.ok) { zonesList = d.zones; renderManageModal(); }
+            });
+    }
+
+    function renderManageModal() {
+        modalTitle.textContent = 'Gestionar zones';
+        var html = '<div class="zone-list">';
+        for (var i = 0; i < zonesList.length; i++) {
+            var z = zonesList[i];
+            html += '<div class="zone-row">'
+                + '<span class="zone-name">' + esc(z.name) + ' <small style="color:#666">' + esc(z.country) + '</small></span>'
+                + '<button class="zone-btn" data-action="up" data-id="' + z.id + '">▲</button>'
+                + '<button class="zone-btn" data-action="down" data-id="' + z.id + '">▼</button>'
+                + '<button class="zone-btn" data-action="edit" data-id="' + z.id + '" data-name="' + esc(z.name) + '">✏️</button>'
+                + '<button class="zone-btn delete" data-action="delete" data-id="' + z.id + '">✕</button>'
+                + '</div>';
+        }
+        html += '</div>';
+        html += '<div style="display:flex;gap:6px;margin-bottom:10px;">'
+            + '<input class="modal-input" id="newZoneName" placeholder="Nova ciutat..." style="margin:0;flex:1">'
+            + '<button class="modal-btn save" id="btnAddZone">+</button>'
+            + '</div>';
+        html += '<div class="modal-actions">'
+            + '<button class="modal-btn cancel" id="btnCloseModal">Tancar</button>'
+            + '</div>';
+
+        modalContent.innerHTML = html;
+        modalOverlay.classList.add('visible');
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnAddZone').addEventListener('click', addZone);
+        document.getElementById('newZoneName').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') addZone();
+        });
+        var btns = modalContent.querySelectorAll('.zone-btn');
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', onZoneAction);
+        }
+    }
+
+    function closeModal() {
+        modalOverlay.classList.remove('visible');
+        fetchZones();
+    }
+
+    function addZone() {
+        var input = document.getElementById('newZoneName');
+        var name = input.value.trim();
+        if (!name) return;
+        input.value = '';
+        var fd = new FormData();
+        fd.append('name', name);
+        fetch(WEATHER_BASE + '?api=add', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.ok) { zonesList = d.zones; renderManageModal(); }
+                else { alert(d.error || 'Error'); }
+            });
+    }
+
+    function onZoneAction(e) {
+        var btn = e.currentTarget;
+        var action = btn.getAttribute('data-action');
+        var id = btn.getAttribute('data-id');
+
+        if (action === 'delete') {
+            var fd = new FormData();
+            fd.append('id', id);
+            fetch(WEATHER_BASE + '?api=delete', { method: 'POST', body: fd })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.ok) { zonesList = d.zones; renderManageModal(); } });
+        } else if (action === 'up' || action === 'down') {
+            var fd = new FormData();
+            fd.append('id', id);
+            fd.append('dir', action);
+            fetch(WEATHER_BASE + '?api=move', { method: 'POST', body: fd })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.ok) { zonesList = d.zones; renderManageModal(); } });
+        } else if (action === 'edit') {
+            var currentName = btn.getAttribute('data-name');
+            var newName = prompt('Nou nom de la ciutat:', currentName);
+            if (newName && newName.trim()) {
+                var fd = new FormData();
+                fd.append('id', id);
+                fd.append('name', newName.trim());
+                fetch(WEATHER_BASE + '?api=edit', { method: 'POST', body: fd })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.ok) { zonesList = d.zones; renderManageModal(); }
+                        else { alert(d.error || 'Error'); }
+                    });
+            }
+        }
+    }
+
+    document.getElementById('btnManage').addEventListener('click', showManageModal);
+    document.getElementById('btnRefresh').addEventListener('click', fetchZones);
+    modalOverlay.addEventListener('click', function(e) {
+        if (e.target === modalOverlay) closeModal();
+    });
+
+    fetchZones();
+
+    // ── Tab switching ──
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    var panels = document.querySelectorAll('.panel');
+    for (var ti = 0; ti < tabBtns.length; ti++) {
+        tabBtns[ti].addEventListener('click', function() {
+            var tab = this.getAttribute('data-tab');
+            for (var j = 0; j < tabBtns.length; j++) tabBtns[j].classList.toggle('active', tabBtns[j] === this);
+            for (var j = 0; j < panels.length; j++) panels[j].classList.toggle('active', panels[j].getAttribute('data-panel') === tab);
+        });
+    }
+
+    // ── Stopwatch ──
+    var swDisplay = document.getElementById('swDisplay');
+    var swStartStop = document.getElementById('swStartStop');
+    var swResetBtn = document.getElementById('swReset');
+    var swLapBtn = document.getElementById('swLap');
+    var swLapsEl = document.getElementById('swLaps');
+    var swRunning = false, swStart = 0, swElapsed = 0, swInterval = null;
+    var swLaps = [];
+
+    function swFormat(ms) {
+        var totalSec = Math.floor(ms / 1000);
+        var min = Math.floor(totalSec / 60);
+        var sec = totalSec % 60;
+        var cs = Math.floor((ms % 1000) / 10);
+        return pad(min) + ':' + pad(sec) + '<span class="sw-ms">.' + pad(cs) + '</span>';
+    }
+    function swUpdate() {
+        var total = swElapsed + (Date.now() - swStart);
+        swDisplay.innerHTML = swFormat(total);
+    }
+    swStartStop.addEventListener('click', function() {
+        if (swRunning) {
+            swElapsed += Date.now() - swStart;
+            clearInterval(swInterval);
+            swRunning = false;
+            swStartStop.textContent = 'Continuar';
+            swStartStop.className = 'sw-btn start';
+            swLapBtn.disabled = true;
+        } else {
+            swStart = Date.now();
+            swInterval = setInterval(swUpdate, 30);
+            swRunning = true;
+            swStartStop.textContent = 'Parar';
+            swStartStop.className = 'sw-btn stop';
+            swLapBtn.disabled = false;
+        }
+    });
+    swResetBtn.addEventListener('click', function() {
+        clearInterval(swInterval);
+        swRunning = false;
+        swElapsed = 0;
+        swLaps = [];
+        swDisplay.innerHTML = '00:00<span class="sw-ms">.00</span>';
+        swLapsEl.innerHTML = '';
+        swStartStop.textContent = 'Iniciar';
+        swStartStop.className = 'sw-btn start';
+        swLapBtn.disabled = true;
+    });
+    swLapBtn.addEventListener('click', function() {
+        if (!swRunning) return;
+        var total = swElapsed + (Date.now() - swStart);
+        swLaps.push(total);
+        var html = '';
+        for (var i = swLaps.length - 1; i >= 0; i--) {
+            var lapTime = i === 0 ? swLaps[0] : swLaps[i] - swLaps[i - 1];
+            var ts = Math.floor(lapTime / 1000);
+            var lm = Math.floor(ts / 60), ls = ts % 60, lc = Math.floor((lapTime % 1000) / 10);
+            html += '<div class="sw-lap"><span class="lap-num">Volta ' + (i + 1) + '</span><span class="lap-time">' + pad(lm) + ':' + pad(ls) + '.' + pad(lc) + '</span></div>';
+        }
+        swLapsEl.innerHTML = html;
+    });
+
+    // ── Countdown ──
+    var cdDisplay = document.getElementById('cdDisplay');
+    var cdStartStop = document.getElementById('cdStartStop');
+    var cdResetBtn = document.getElementById('cdReset');
+    var cdPresetsEl = document.getElementById('cdPresets');
+    var cdMinInput = document.getElementById('cdMin');
+    var cdSecInput = document.getElementById('cdSec');
+    var cdRunning = false, cdRemaining = 0, cdInterval = null;
+    var cdAudioCtx = null;
+
+    function cdFormat(secs) {
+        if (secs < 0) secs = 0;
+        var h = Math.floor(secs / 3600);
+        var m = Math.floor((secs % 3600) / 60);
+        var s = secs % 60;
+        if (h > 0) return pad(h) + ':' + pad(m) + ':' + pad(s);
+        return pad(m) + ':' + pad(s);
+    }
+    function cdSetTime(totalSecs) {
+        cdRemaining = totalSecs;
+        cdDisplay.textContent = cdFormat(totalSecs);
+        cdDisplay.classList.remove('alarm');
+        cdMinInput.value = Math.floor(totalSecs / 60);
+        cdSecInput.value = totalSecs % 60;
+    }
+    function cdBeep() {
+        try {
+            var ctx = cdAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            cdAudioCtx = ctx;
+            for (var i = 0; i < 5; i++) {
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 880;
+                gain.gain.value = 0.3;
+                osc.start(ctx.currentTime + i * 0.3);
+                osc.stop(ctx.currentTime + i * 0.3 + 0.15);
+            }
+        } catch(e) {}
+    }
+    function cdUpdate() {
+        cdRemaining--;
+        if (cdRemaining <= 0) {
+            cdRemaining = 0;
+            clearInterval(cdInterval);
+            cdRunning = false;
+            cdDisplay.textContent = '00:00';
+            cdDisplay.classList.add('alarm');
+            cdStartStop.textContent = 'Iniciar';
+            cdStartStop.className = 'sw-btn start';
+            cdBeep();
+            return;
+        }
+        cdDisplay.textContent = cdFormat(cdRemaining);
+    }
+    cdPresetsEl.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cd-preset');
+        if (!btn) return;
+        cdSetTime(parseInt(btn.getAttribute('data-secs'), 10));
+    });
+    cdStartStop.addEventListener('click', function() {
+        if (cdRunning) {
+            clearInterval(cdInterval);
+            cdRunning = false;
+            cdStartStop.textContent = 'Continuar';
+            cdStartStop.className = 'sw-btn start';
+        } else {
+            if (cdRemaining <= 0) {
+                var m = parseInt(cdMinInput.value, 10) || 0;
+                var s = parseInt(cdSecInput.value, 10) || 0;
+                cdRemaining = m * 60 + s;
+            }
+            if (cdRemaining <= 0) return;
+            cdDisplay.classList.remove('alarm');
+            cdInterval = setInterval(cdUpdate, 1000);
+            cdRunning = true;
+            cdStartStop.textContent = 'Pausa';
+            cdStartStop.className = 'sw-btn stop';
+        }
+    });
+    cdResetBtn.addEventListener('click', function() {
+        clearInterval(cdInterval);
+        cdRunning = false;
+        cdRemaining = 0;
+        cdDisplay.textContent = '00:00';
+        cdDisplay.classList.remove('alarm');
+        cdStartStop.textContent = 'Iniciar';
+        cdStartStop.className = 'sw-btn start';
+        cdMinInput.value = 0;
+        cdSecInput.value = 0;
+    });
+
+    // ── Alarms ──
+    var AL_KEY = 'webcar_clock_alarms';
+    var alListEl = document.getElementById('alList');
+    var alAddBtn = document.getElementById('alAdd');
+    var alarms = [];
+    var alAudioCtx = null;
+
+    function loadAlarms() {
+        try { var r = localStorage.getItem(AL_KEY); alarms = r ? JSON.parse(r) : []; } catch(e) { alarms = []; }
+    }
+    function saveAlarms() { localStorage.setItem(AL_KEY, JSON.stringify(alarms)); }
+    function renderAlarms() {
+        if (alarms.length === 0) {
+            alListEl.innerHTML = '<div class="al-empty">Cap alarma configurada</div>';
+            return;
+        }
+        var html = '';
+        for (var i = 0; i < alarms.length; i++) {
+            var a = alarms[i];
+            html += '<div class="al-item' + (a.on ? '' : ' disabled') + '">'
+                + '<div style="flex:1"><div class="al-time">' + a.time + '</div>'
+                + (a.label ? '<div class="al-label-text">' + esc(a.label) + '</div>' : '')
+                + '</div>'
+                + '<button class="al-toggle' + (a.on ? ' on' : '') + '" data-idx="' + i + '" data-action="toggle"></button>'
+                + '<button class="al-del" data-idx="' + i + '" data-action="delete">✕</button>'
+                + '</div>';
+        }
+        alListEl.innerHTML = html;
+    }
+    alAddBtn.addEventListener('click', function() {
+        var now = new Date();
+        var timeStr = pad(now.getHours()) + ':' + pad(now.getMinutes());
+        var input = prompt('Hora de l\'alarma (HH:MM):', timeStr);
+        if (!input) return;
+        var parts = input.match(/^(\d{1,2}):(\d{2})$/);
+        if (!parts) { alert('Format inv\u00e0lid. Usa HH:MM'); return; }
+        var h = parseInt(parts[1], 10), m = parseInt(parts[2], 10);
+        if (h > 23 || m > 59) { alert('Hora inv\u00e0lida'); return; }
+        var label = prompt('Etiqueta (opcional):', '') || '';
+        alarms.push({ time: pad(h) + ':' + pad(m), label: label, on: true, fired: '' });
+        saveAlarms();
+        renderAlarms();
+    });
+    alListEl.addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var idx = parseInt(btn.getAttribute('data-idx'), 10);
+        var action = btn.getAttribute('data-action');
+        if (action === 'toggle') {
+            alarms[idx].on = !alarms[idx].on;
+            alarms[idx].fired = '';
+            saveAlarms();
+            renderAlarms();
+        } else if (action === 'delete') {
+            alarms.splice(idx, 1);
+            saveAlarms();
+            renderAlarms();
+        }
+    });
+    function alBeep() {
+        try {
+            var ctx = alAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            alAudioCtx = ctx;
+            for (var i = 0; i < 8; i++) {
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = i % 2 === 0 ? 880 : 660;
+                gain.gain.value = 0.3;
+                osc.start(ctx.currentTime + i * 0.25);
+                osc.stop(ctx.currentTime + i * 0.25 + 0.15);
+            }
+        } catch(e) {}
+    }
+    function checkAlarms() {
+        var now = new Date();
+        var nowStr = pad(now.getHours()) + ':' + pad(now.getMinutes());
+        var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        for (var i = 0; i < alarms.length; i++) {
+            var a = alarms[i];
+            if (a.on && a.time === nowStr && a.fired !== today) {
+                a.fired = today;
+                saveAlarms();
+                alBeep();
+                for (var j = 0; j < tabBtns.length; j++) tabBtns[j].classList.toggle('active', tabBtns[j].getAttribute('data-tab') === 'alarms');
+                for (var j = 0; j < panels.length; j++) panels[j].classList.toggle('active', panels[j].getAttribute('data-panel') === 'alarms');
+            }
+        }
+    }
+    loadAlarms();
+    renderAlarms();
+    setInterval(checkAlarms, 10000);
+    setTimeout(checkAlarms, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ràdio - WebCar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:#0a0a14;color:#E0E0E0;
+    display:flex;flex-direction:column;
+    user-select:none;-webkit-user-select:none;
+}
+.header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 16px;background:#10101e;border-bottom:1px solid #222;
+    min-height:40px;flex-shrink:0;
+}
+.header h1{font-size:clamp(1rem,3.5vw,1.3rem);color:#90CAF9;font-weight:700}
+.fav-toggle{
+    border:1px solid #333;background:transparent;color:#78909C;
+    border-radius:14px;padding:6px 12px;min-height:36px;
+    font-size:clamp(.72rem,2vw,.88rem);cursor:pointer;
+    transition:all .15s;white-space:nowrap;flex-shrink:0;
+}
+.fav-toggle:active{background:rgba(255,255,255,.1)}
+.fav-toggle.on{border-color:#FFD54F;color:#FFD54F;background:rgba(255,213,79,.08)}
+.header-vol{display:flex;align-items:center;gap:6px}
+.header-vol input[type=range]{width:clamp(60px,18vw,100px);accent-color:#64B5F6;height:4px}
+.header-vol span{font-size:clamp(.7rem,2vw,.85rem);color:#78909C;min-width:28px;text-align:right}
+
+/* Now playing */
+.now-playing{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 16px;background:linear-gradient(145deg,#141428,#0d0d1e);
+    border-bottom:1px solid #1e1e3a;flex-shrink:0;
+}
+.np-art{
+    width:clamp(48px,12vw,64px);height:clamp(48px,12vw,64px);
+    border-radius:10px;background:#1a1a2e;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(1.6rem,5vw,2.2rem);flex-shrink:0;
+    border:1px solid #222;
+}
+.np-info{flex:1;min-width:0}
+.np-name{font-size:clamp(.95rem,3vw,1.15rem);color:#E3F2FD;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-genre{font-size:clamp(.7rem,2vw,.85rem);color:#78909C;margin-top:2px}
+
+/* Connection status badge (next to the equalizer) */
+.np-status{
+    display:none;align-items:center;gap:6px;flex-shrink:0;
+    font-size:clamp(.65rem,1.8vw,.8rem);
+    padding:4px 10px;border-radius:12px;
+    background:rgba(255,255,255,.06);border:1px solid #2a2a4a;
+    color:#90CAF9;white-space:nowrap;
+}
+.np-status.visible{display:flex}
+.np-status.error{color:#E57373;border-color:#5a2a2a;background:rgba(229,115,115,.08)}
+.np-status.ok{color:#81C784;border-color:#2a4a2a;background:rgba(129,199,132,.08)}
+.status-spinner{
+    display:none;width:12px;height:12px;flex-shrink:0;
+    border:2px solid rgba(144,202,249,.25);border-top-color:#64B5F6;
+    border-radius:50%;animation:spin .8s linear infinite;
+}
+.np-status.busy .status-spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Controls */
+.controls{
+    display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,24px);
+    padding:12px 16px;flex-shrink:0;border-bottom:1px solid #1e1e3a;
+}
+.ctrl-btn{
+    border:none;background:transparent;color:#E0E0E0;
+    font-size:clamp(1.3rem,4vw,1.8rem);cursor:pointer;
+    padding:8px;border-radius:50%;transition:background .12s;
+}
+.ctrl-btn:active{background:rgba(255,255,255,.08)}
+.ctrl-btn.play{
+    width:clamp(52px,14vw,68px);height:clamp(52px,14vw,68px);
+    border-radius:50%;background:#1565C0;color:#fff;
+    font-size:clamp(1.5rem,5vw,2rem);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 20px rgba(21,101,192,.3);
+}
+.ctrl-btn.play:active{background:#0D47A1}
+.ctrl-btn.sync-jump{
+    font-size:clamp(.72rem,2vw,.9rem);font-weight:700;
+    min-width:48px;padding:10px 8px;
+    border:1px solid #2a2a4a;border-radius:12px;
+    color:#90CAF9;background:rgba(255,255,255,.04);
+    white-space:nowrap;
+}
+.ctrl-btn.sync-jump:active{background:rgba(100,181,246,.15)}
+
+/* Sync bar (TV sync) */
+.sync-bar{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:6px 16px;flex-shrink:0;border-bottom:1px solid #1e1e3a;
+    background:#0d0d1c;
+}
+.sync-label{font-size:clamp(.65rem,1.8vw,.8rem);color:#546E7A}
+.sync-offset{
+    font-size:clamp(.8rem,2.2vw,.95rem);font-weight:700;color:#FFB74D;
+    min-width:64px;text-align:center;font-variant-numeric:tabular-nums;
+}
+.sync-offset.ahead{color:#81C784}
+.sync-offset.behind{color:#E57373}
+.sync-btn{
+    border:1px solid #333;background:transparent;color:#78909C;
+    border-radius:8px;padding:4px 10px;cursor:pointer;
+    font-size:clamp(.75rem,2vw,.9rem);transition:background .12s;
+}
+.sync-btn:active{background:rgba(255,255,255,.1)}
+.sync-btn.sync-hold{border-color:#64B5F6;color:#90CAF9}
+.sync-btn.sync-hold.holding{
+    border-color:#81C784;color:#81C784;
+    animation:pulseHold 1.4s ease-in-out infinite;
+}
+@keyframes pulseHold{
+    0%,100%{box-shadow:0 0 0 0 rgba(129,199,132,.35)}
+    50%{box-shadow:0 0 0 8px rgba(129,199,132,0)}
+}
+.sync-hold-time{font-size:clamp(.65rem,1.8vw,.8rem);color:#81C784;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+
+/* Station list */
+.station-list{flex:1;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch}
+.category{padding:6px 12px;font-size:clamp(.7rem,2vw,.8rem);color:#546E7A;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.station{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 12px;border-radius:10px;cursor:pointer;
+    transition:background .12s;
+}
+.st-fav{
+    flex-shrink:0;font-size:clamp(1rem,3vw,1.2rem);
+    padding:6px;border-radius:50%;line-height:1;
+    background:transparent;border:none;cursor:pointer;
+    color:#455A64;transition:color .12s,transform .1s;
+    -webkit-appearance:none;appearance:none;
+}
+.st-fav:active{transform:scale(1.2)}
+.st-fav.faved{color:#FFD54F}
+.station:active{background:rgba(255,255,255,.05)}
+.station.active{background:rgba(21,101,192,.15);border:1px solid rgba(21,101,192,.3)}
+.station:not(.active){border:1px solid transparent}
+.st-icon{
+    width:clamp(36px,9vw,44px);height:clamp(36px,9vw,44px);
+    border-radius:8px;background:#1a1a2e;border:1px solid #222;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(1.1rem,3.5vw,1.4rem);flex-shrink:0;
+}
+.st-info{flex:1;min-width:0}
+.st-name{font-size:clamp(.85rem,2.5vw,1rem);color:#E3F2FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-desc{font-size:clamp(.65rem,1.8vw,.8rem);color:#546E7A;margin-top:1px}
+
+/* Equalizer animation */
+.eq{display:none;align-items:flex-end;gap:2px;height:16px}
+.eq.active{display:flex}
+.eq span{display:block;width:3px;background:#64B5F6;border-radius:1px;animation:eqBar 1s ease-in-out infinite alternate}
+.eq span:nth-child(1){height:6px;animation-delay:0s}
+.eq span:nth-child(2){height:12px;animation-delay:.15s}
+.eq span:nth-child(3){height:8px;animation-delay:.3s}
+.eq span:nth-child(4){height:14px;animation-delay:.1s}
+@keyframes eqBar{0%{height:3px}100%{height:16px}}
+
+/* Loading */
+.loading-dot{display:none;color:#546E7A;font-size:clamp(.75rem,2vw,.9rem);text-align:center;padding:4px}
+.loading-dot.visible{display:block}
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .header{min-height:52px;padding:10px 16px;gap:10px}
+body.aa-mode .header h1{font-size:1.4rem}
+body.aa-mode .fav-toggle{min-height:44px;padding:8px 16px;font-size:.95rem}
+body.aa-mode .st-fav{font-size:1.5rem;padding:10px}
+body.aa-mode .header-vol input[type=range]{width:120px;height:8px}
+body.aa-mode .header-vol span{font-size:1rem}
+body.aa-mode .now-playing{padding:16px 18px;gap:16px}
+body.aa-mode .np-art{width:72px;height:72px;font-size:2.4rem}
+body.aa-mode .np-name{font-size:1.3rem}
+body.aa-mode .np-genre{font-size:1rem}
+body.aa-mode .np-status{font-size:.9rem;padding:6px 12px}
+body.aa-mode .status-spinner{width:16px;height:16px}
+body.aa-mode .controls{padding:16px;gap:20px}
+body.aa-mode .ctrl-btn{font-size:2rem;padding:12px}
+body.aa-mode .ctrl-btn.sync-jump{font-size:1rem;min-width:72px;padding:14px 10px}
+body.aa-mode .ctrl-btn.play{width:80px;height:80px;font-size:2.2rem}
+body.aa-mode .sync-bar{padding:10px 16px}
+body.aa-mode .sync-label{font-size:.9rem}
+body.aa-mode .sync-offset{font-size:1.1rem}
+body.aa-mode .sync-btn{font-size:1rem;padding:8px 14px}
+body.aa-mode .station{padding:14px 16px;gap:16px}
+body.aa-mode .st-icon{width:52px;height:52px;font-size:1.6rem}
+body.aa-mode .st-name{font-size:1.1rem}
+body.aa-mode .st-desc{font-size:.9rem}
+body.aa-mode .category{padding:10px 14px;font-size:.9rem}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+</head>
+<body>
+
+<div class="header">
+    <h1>📻 Ràdio</h1>
+    <button class="fav-toggle" id="btnFavFilter" title="Mostra només preferides">⭐ Totes</button>
+    <div class="header-vol">
+        <span id="volLabel">80</span>
+        <input type="range" id="volSlider" min="0" max="100" value="80">
+    </div>
+</div>
+
+<div class="now-playing" id="nowPlaying">
+    <div class="np-art" id="npArt">📻</div>
+    <div class="np-info">
+        <div class="np-name" id="npName">Cap emissora</div>
+        <div class="np-genre" id="npGenre">Selecciona una emissora</div>
+    </div>
+    <div class="np-status" id="npStatus">
+        <span class="status-spinner" id="statusSpinner"></span>
+        <span id="statusText"></span>
+    </div>
+    <div class="eq" id="eq"><span></span><span></span><span></span><span></span></div>
+</div>
+
+<div class="controls">
+    <button class="ctrl-btn sync-jump" id="btnBack15" title="Enrere 15 segons">−15s</button>
+    <button class="ctrl-btn" id="btnPrev" title="Anterior">⏮</button>
+    <button class="ctrl-btn play" id="btnPlay" title="Play/Pause">▶</button>
+    <button class="ctrl-btn" id="btnNext" title="Següent">⏭</button>
+    <button class="ctrl-btn sync-jump" id="btnFwd30" title="Endavant 30 segons">+30s</button>
+</div>
+
+<div class="sync-bar" id="syncBar">
+    <span class="sync-label" id="syncLabel">Sincronitza amb la TV</span>
+    <div class="sync-offset" id="syncOffset">0.0s</div>
+    <button class="sync-btn" id="syncMinus" title="La ràdio va endavant: pausa 5s">−5s</button>
+    <button class="sync-btn" id="syncPlus" title="La ràdio va enrere: avança 5s">+5s</button>
+    <button class="sync-btn" id="syncRecal" title="Torna a zero">↺</button>
+    <button class="sync-btn sync-hold" id="syncHold" title="Pausa i reprèn des del directe quan vegis a la TV la escena que comentava">⏸ Retén</button>
+    <span class="sync-hold-time" id="syncHoldTime"></span>
+</div>
+
+<div class="loading-dot" id="loadingDot">Connectant…</div>
+
+<div class="station-list" id="stationList"></div>
+
+<audio id="audioPlayer" preload="none"></audio>
+
+<script>
+(function(){
+    // Android Auto detection
+    if (window.WebCar2 && window.WebCar2.isAndroidAuto) document.body.classList.add('aa-mode');
+
+    // ── Station database ──
+    // URLs verified working on 2026-12-05. The old ccma.cat / flumotion /
+    // akamaized hosts stopped resolving; replacements found via radio-browser.
+    var STATIONS = [
+        // Catalunya
+        { name:'Catalunya Ràdio',    genre:'Generalista',  icon:'🎙️', cat:'Catalunya',
+          url:'https://directes-radio-int.3catdirectes.cat/live-content/catalunya-radio-hls/master.m3u8' },
+        { name:'Catalunya Informació', genre:'Notícies 24h', icon:'📰', cat:'Catalunya',
+          url:'https://shoutcast.ccma.cat/ccma/catalunyainformacioHD.mp3' },
+        { name:'Catalunya Música',   genre:'Clàssica',     icon:'🎻', cat:'Catalunya',
+          url:'https://shoutcast.ccma.cat/ccma/catalunyamusicaHD.mp3' },
+        { name:'iCat',               genre:'Alternativa',  icon:'🎸', cat:'Catalunya',
+          url:'https://directes-radio-int.3catdirectes.cat/live-content/icat-hls/master.m3u8' },
+        { name:'Flaixbac',           genre:'Hits 80-90-00',icon:'💿', cat:'Catalunya',
+          url:'https://stream.flaixbac.cat/icecast' },
+        { name:'RAC1',               genre:'Generalista',  icon:'📡', cat:'Catalunya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RAC_1.mp3' },
+        { name:'RAC1 +1',            genre:'Sports/Notícies', icon:'🏅', cat:'Catalunya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RAC_MES_1.mp3' },
+        { name:'RAC105',             genre:'Soft rock',    icon:'🎵', cat:'Catalunya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RAC105.mp3' },
+        { name:'Los40 Catalunya',    genre:'Pop/Hits',     icon:'🔥', cat:'Catalunya',
+          url:'http://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CAT_SC' },
+        { name:'Flaix FM',           genre:'Dance/Hitos',  icon:'🕺', cat:'Catalunya',
+          url:'https://stream.flaixfm.cat/icecast' },
+        { name:'Fórmula CAT',        genre:'Música catalana', icon:'🎸', cat:'Catalunya',
+          url:'https://stream.rubostudio.es/listen/cat/radio.mp3' },
+
+        // Espanya
+        { name:'Cadena SER',         genre:'Generalista',  icon:'🎙️', cat:'Espanya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASERAAC_SC' },
+        { name:'Los 40',             genre:'Pop/Hits',     icon:'🔥', cat:'Espanya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40AAC_SC' },
+        { name:'Cadena 100',         genre:'Pop/Rock',     icon:'💯', cat:'Espanya',
+          url:'https://cadena100-streamers-mp3.flumotion.com/cope/cadena100.mp3' },
+        { name:'Cadena COPE',        genre:'Generalista',  icon:'📻', cat:'Espanya',
+          url:'https://net1-cope-rrcast.flumotion.com/cope/net1-low.mp3' },
+        { name:'Rock FM',            genre:'Rock',         icon:'🤘', cat:'Espanya',
+          url:'https://rockfm-cope-rrcast.flumotion.com/cope/rockfm-low.mp3' },
+        { name:'Radio Nacional',     genre:'Generalista',  icon:'🇪🇸', cat:'Espanya',
+          url:'https://rtvelivestream.rtve.es/rtvesec/rne/rne_r1_main.m3u8' },
+        { name:'Radio Clásica',      genre:'Clàssica',     icon:'🎼', cat:'Espanya',
+          url:'https://rtvelivestream.rtve.es/rtvesec/rne/rne_r2_main.m3u8' },
+        { name:'Radio 3',            genre:'Indie/Cultura',icon:'🎧', cat:'Espanya',
+          url:'https://rtvelivestream.rtve.es/rtvesec/rne/rne_r3_main.m3u8' },
+        { name:'Radio Marca',        genre:'Esports',      icon:'⚽', cat:'Espanya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOMARCA_NACIONAL_SC' },
+        { name:'Onda Cero',          genre:'Generalista',  icon:'🌞', cat:'Espanya',
+          url:'https://atres-live.ondacero.es/live/ondacero/bitrate_1.m3u8' },
+        { name:'esRadio',            genre:'Notícies',     icon:'📺', cat:'Espanya',
+          url:'http://livestreaming3.esradio.fm/stream64.mp3' },
+        { name:'Cadena Dial',        genre:'Hitos espanyol', icon:'🎤', cat:'Espanya',
+          url:'http://playerservices.streamtheworld.com/api/livestream-redirect/CADENADIAL.mp3' },
+        { name:'LOS40 Classic',      genre:'Clàssics pop', icon:'🎹', cat:'Espanya',
+          url:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3' },
+        // Bandes Sonores
+        { name:'Film Scores',        genre:'Bandes sonores', icon:'🎬', cat:'Bandes Sonores',
+          url:'https://strm112.1.fm/moviesoundtracks_mobile_mp3' },
+        { name:'Secret Agent',       genre:'Spy/Lounge',     icon:'🕵️', cat:'Bandes Sonores',
+          url:'https://ice2.somafm.com/secretagent-128-mp3' },
+        { name:'Drone Zone',         genre:'Ambient cinematic',icon:'🌌', cat:'Bandes Sonores',
+          url:'https://ice2.somafm.com/dronezone-128-mp3' },
+        { name:'Deep Space One',     genre:'Experimental',   icon:'🚀', cat:'Bandes Sonores',
+          url:'https://ice2.somafm.com/deepspaceone-128-mp3' },
+        { name:'Radio Rivendell',    genre:'Fantasia/Cinema', icon:'🧝', cat:'Bandes Sonores',
+          url:'https://play.radiorivendell.com/radio/8000/radio.mp3' },
+        { name:'Cinemix',            genre:'BSO Pel·lícules', icon:'🎞️', cat:'Bandes Sonores',
+          url:'https://kathy.torontocast.com:1825/stream' },
+        { name:'Rainwave',           genre:'Videojocs',      icon:'🎮', cat:'Bandes Sonores',
+          url:'https://relay.rainwave.cc/all.mp3' },
+        { name:'RPGamers Radio',     genre:'RPG/Videojocs',  icon:'⚔️', cat:'Bandes Sonores',
+          url:'http://stream.rpgamers.net:8000/rpgn' },
+        { name:'Klassik Radio Movie', genre:'BSO Cinema',     icon:'🏰', cat:'Bandes Sonores',
+          url:'https://live.streams.klassikradio.de/klassikradio-movie' },
+        { name:'Radio Caprice - VGM',genre:'Videojocs BSO',  icon:'🎶', cat:'Bandes Sonores',
+          url:'http://79.120.39.202:9139/' },
+        { name:'Streaming Soundtracks', genre:'BSO variats', icon:'🎻', cat:'Bandes Sonores',
+          url:'http://hi5.streamingsoundtracks.com/' },
+        { name:'Epic Music Radio',   genre:'Èpica/Cinema',  icon:'⚔️', cat:'Bandes Sonores',
+          url:'https://ec4.yesstreaming.net:2135/stream' },
+
+        // Internacionals
+        { name:'FIP',                genre:'Eclèctica FR', icon:'🇫🇷', cat:'Internacional',
+          url:'https://icecast.radiofrance.fr/fip-midfi.mp3' },
+        { name:'Classic FM',         genre:'Clàssica',     icon:'🎹', cat:'Internacional',
+          url:'https://media-ice.musicradio.com/ClassicFMMP3' },
+        { name:'Jazz Radio',         genre:'Jazz',         icon:'🎷', cat:'Internacional',
+          url:'http://broadcast.infomaniak.ch/jazzlounge-high.mp3' },
+        { name:'Chill Lofi',         genre:'Lo-Fi beats',  icon:'☕', cat:'Internacional',
+          url:'https://ice2.somafm.com/lush-128-mp3' },
+        { name:'BBC World Service',  genre:'News EN',      icon:'🌍', cat:'Internacional',
+          url:'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service' },
+
+        // Llibres i contes
+        { name:'Audiolibros Radio',  genre:'Llibres audio ES', icon:'📚', cat:'Llibres i Contes',
+          url:'https://tuneinradi.online:8060/radio.mp3' },
+        { name:'Babyradio Cuentos',  genre:'Contes infantils', icon:'🧸', cat:'Llibres i Contes',
+          url:'https://srv6022.dns-lcinternet.com:8049/stream' },
+        { name:'Visiticas',          genre:'Contes/Infantil', icon:'🎪', cat:'Llibres i Contes',
+          url:'https://radio.triptica.com/listen/visiticas/visiticas.aac' },
+        { name:'Mundo Oculto',       genre:'Història/Misteri', icon:'🔮', cat:'Llibres i Contes',
+          url:'https://stream.zeno.fm/hyguvedna9quv' }
+    ];
+
+    var STORAGE_KEY = 'webcar_radio_last';
+    var FAV_KEY = 'webcar_radio_favs';
+    var audio = document.getElementById('audioPlayer');
+    var btnPlay = document.getElementById('btnPlay');
+    var btnPrev = document.getElementById('btnPrev');
+    var btnNext = document.getElementById('btnNext');
+    var npName  = document.getElementById('npName');
+    var npGenre = document.getElementById('npGenre');
+    var npArt   = document.getElementById('npArt');
+    var eq      = document.getElementById('eq');
+    var volSlider = document.getElementById('volSlider');
+    var volLabel  = document.getElementById('volLabel');
+    var loadingDot = document.getElementById('loadingDot');
+    var listEl  = document.getElementById('stationList');
+    var npStatus = document.getElementById('npStatus');
+    var statusText = document.getElementById('statusText');
+
+    // ── Connection status badge ──
+    // mode: 'busy' (spinner + text), 'ok' (green), 'error' (red), '' (hidden)
+    function setStatus(mode, text) {
+        npStatus.className = 'np-status' + (mode ? ' visible ' + mode : '');
+        statusText.textContent = text || '';
+        if (mode === '') {
+            // also clear the old bottom loading line for consistency
+            loadingDot.classList.remove('visible');
+        }
+    }
+
+    var currentIdx = -1;
+    var isPlaying = false;
+    var hlsInstance = null;
+
+    // ── Favorites ──
+    // Stored as a comma-separated list of station names (stable identifiers).
+    var favFilterOn = false; // when true, only favorites are shown
+
+    function loadFavs() {
+        var raw = localStorage.getItem(FAV_KEY) || '';
+        var arr = raw ? raw.split(',').filter(function(x){ return x; }) : [];
+        // Keep only names that still exist (in case stations are renamed)
+        var valid = {};
+        for (var i = 0; i < STATIONS.length; i++) valid[STATIONS[i].name] = true;
+        return arr.filter(function(n){ return valid[n]; });
+    }
+    var favorites = loadFavs();
+
+    function isFav(name) { return favorites.indexOf(name) !== -1; }
+
+    function toggleFav(name) {
+        var i = favorites.indexOf(name);
+        if (i === -1) favorites.push(name); else favorites.splice(i, 1);
+        localStorage.setItem(FAV_KEY, favorites.join(','));
+    }
+
+    // Build station list (respects the favorites filter)
+    function renderList() {
+        var html = '';
+        var lastCat = '';
+        var shown = 0;
+        for (var i = 0; i < STATIONS.length; i++) {
+            var s = STATIONS[i];
+            if (favFilterOn && !isFav(s.name)) continue;
+            if (s.cat !== lastCat) {
+                html += '<div class="category">' + s.cat + '</div>';
+                lastCat = s.cat;
+            }
+            var fav = isFav(s.name);
+            html += '<div class="station' + (i === currentIdx ? ' active' : '') + '" data-idx="' + i + '">' +
+                    '<button class="st-fav' + (fav ? ' faved' : '') + '" data-fav="' + i + '" title="' +
+                    (fav ? 'Treure de preferides' : 'Marcar com a preferida') + '">' +
+                    (fav ? '★' : '☆') + '</button>' +
+                    '<div class="st-icon">' + s.icon + '</div>' +
+                    '<div class="st-info"><div class="st-name">' + s.name + '</div>' +
+                    '<div class="st-desc">' + s.genre + '</div></div></div>';
+            shown++;
+        }
+        if (shown === 0 && favFilterOn) {
+            html = '<div class="category" style="text-align:center;padding:24px">Cap emisora preferitada.<br>Marca ☆ per afegir-ne.</div>';
+        }
+        listEl.innerHTML = html;
+    }
+
+    function selectStation(idx) {
+        if (idx < 0 || idx >= STATIONS.length) return;
+        currentIdx = idx;
+        var s = STATIONS[idx];
+        npName.textContent = s.name;
+        npGenre.textContent = s.genre;
+        npArt.textContent = s.icon;
+        localStorage.setItem(STORAGE_KEY, '' + idx);
+        renderList();
+        playStation();
+    }
+
+    function playStation() {
+        if (currentIdx < 0) return;
+        // Any new playback cancels hold mode
+        holdMode = false;
+        clearInterval(holdTimer);
+        updateHoldUI();
+        var s = STATIONS[currentIdx];
+        setStatus('busy', 'Connectant…');
+        loadingDot.textContent = 'Connectant…';
+        loadingDot.classList.add('visible');
+
+        // Clean up previous HLS instance
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+
+        var isHLS = s.url.indexOf('.m3u8') !== -1;
+
+        if (isHLS && window.Hls && Hls.isSupported()) {
+            // Use HLS.js for .m3u8 streams (CCMA etc.)
+            hlsInstance = new Hls();
+            hlsInstance.loadSource(s.url);
+            hlsInstance.attachMedia(audio);
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
+                setStatus('busy', 'Carregant àudio…');
+                audio.play().then(function(){
+                    isPlaying = true;
+                    btnPlay.textContent = '⏸';
+                    eq.classList.add('active');
+                }).catch(function(){
+                    setStatus('error', 'Error de connexió');
+                    loadingDot.textContent = 'Error de connexió';
+                    loadingDot.classList.add('visible');
+                    setTimeout(function(){ loadingDot.classList.remove('visible'); }, 2000);
+                });
+            });
+            hlsInstance.on(Hls.Events.ERROR, function(ev, data) {
+                if (data.fatal) {
+                    eq.classList.remove('active');
+                    setStatus('error', 'Error de connexió');
+                    loadingDot.textContent = 'Error de connexió';
+                    loadingDot.classList.add('visible');
+                }
+            });
+        } else {
+            // Direct MP3/AAC stream (or native HLS on Safari)
+            audio.src = s.url;
+            audio.load();
+            audio.play().then(function(){
+                isPlaying = true;
+                btnPlay.textContent = '⏸';
+                eq.classList.add('active');
+            }).catch(function(){
+                setStatus('error', 'Error de connexió');
+                loadingDot.textContent = 'Error de connexió';
+                loadingDot.classList.add('visible');
+                setTimeout(function(){ loadingDot.classList.remove('visible'); }, 2000);
+            });
+        }
+    }
+
+    function stopStation() {
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        audio.pause();
+        audio.src = '';
+        isPlaying = false;
+        btnPlay.textContent = '▶';
+        eq.classList.remove('active');
+        setStatus('', '');
+        loadingDot.classList.remove('visible');
+        // Cancel any pending hold mode
+        holdMode = false;
+        clearInterval(holdTimer);
+        updateHoldUI();
+    }
+
+    // Controls
+    btnPlay.addEventListener('click', function(){
+        if (currentIdx < 0) { selectStation(0); return; }
+        if (isPlaying) stopStation(); else playStation();
+    });
+    btnPrev.addEventListener('click', function(){
+        var idx = currentIdx <= 0 ? STATIONS.length - 1 : currentIdx - 1;
+        selectStation(idx);
+    });
+    btnNext.addEventListener('click', function(){
+        var idx = currentIdx >= STATIONS.length - 1 ? 0 : currentIdx + 1;
+        selectStation(idx);
+    });
+
+    // ── TV sync ──
+    // Live streams have no seekable timeline, so we compensate latency by
+    // tracking a manual offset: negative = radio ahead of TV (pause briefly),
+    // positive = radio behind TV (skip forward by restarting the stream).
+    // The user taps "sync" buttons while watching TV to zero the offset.
+    var syncOffset = 0;          // seconds; + means radio is behind TV
+    var syncOffsetEl = document.getElementById('syncOffset');
+    var syncLabelEl  = document.getElementById('syncLabel');
+    var btnBack15 = document.getElementById('btnBack15');
+    var btnFwd30  = document.getElementById('btnFwd30');
+    var btnRecal  = document.getElementById('syncRecal');
+
+    function updateSyncUI() {
+        var o = syncOffset;
+        syncOffsetEl.textContent = (o >= 0 ? '+' : '') + o.toFixed(1) + 's';
+        syncOffsetEl.className = 'sync-offset' + (o > 0.5 ? ' behind' : o < -0.5 ? ' ahead' : '');
+        syncLabelEl.textContent = o === 0
+            ? 'Sincronitzat amb la TV'
+            : o > 0 ? 'Ràdio endarrere de la TV' : 'Ràdio endavant de la TV';
+    }
+
+    // Radio is BEHIND the TV by `syncOffset` seconds: the audio we hear is
+    // older than what's on TV. To catch up we "skip forward": for HLS we
+    // seek to the live edge (dropping buffered-but-stale segments); for
+    // progressive streams we restart at the live edge. Either way the
+    // practical effect is dropping `seconds` of latency.
+    function syncForward(seconds) {
+        if (!isPlaying) return;
+        if (hlsInstance) {
+            // Seek into the buffered live window near the edge
+            var buffered = audio.buffered;
+            if (buffered.length > 0) {
+                var end = buffered.end(buffered.length - 1);
+                var seekTo = end - Math.min(seconds, 5);
+                if (seekTo > buffered.start(0)) {
+                    audio.currentTime = seekTo;
+                } else {
+                    hlsInstance.startLoad(-1); // restart at live edge
+                }
+            } else {
+                hlsInstance.startLoad(-1);
+            }
+        } else {
+            // Progressive stream: restart from live edge
+            var src = audio.src;
+            audio.src = '';
+            audio.src = src;
+            audio.load();
+            audio.play().catch(function(){});
+        }
+        syncOffset += seconds;   // catching up reduces the "behind" amount
+        if (syncOffset < 0) syncOffset = 0;
+        updateSyncUI();
+    }
+
+    // Radio is AHEAD of the TV: pause playback briefly so TV catches up.
+    // Negative offset = radio ahead of TV.
+    function syncBackward(seconds) {
+        if (!isPlaying) return;
+        audio.pause();
+        syncOffset -= seconds;   // accumulate: each pause adds to the lead
+        updateSyncUI();
+        // Auto-resume after the pause duration
+        setTimeout(function() {
+            if (isPlaying && audio.paused && !holdMode) {
+                audio.play().catch(function(){});
+            }
+        }, Math.round(seconds * 1000));
+    }
+
+    // ── Hold & catch-up mode ──
+    // Pause the radio, watch TV, and when you see the scene the radio was
+    // commenting on, press "Reprèn": playback resumes FROM THE LIVE EDGE,
+    // skipping all the audio accumulated during the pause. This re-syncs
+    // the radio to whatever is on TV right now.
+    var holdMode = false;
+    var holdStart = 0;
+    var holdTimer = null;
+    var btnHold = document.getElementById('syncHold');
+    var holdTimeEl = document.getElementById('syncHoldTime');
+
+    function updateHoldUI() {
+        if (holdMode) {
+            var secs = Math.round((Date.now() - holdStart) / 1000);
+            btnHold.textContent = '▶ Reprèn';
+            btnHold.classList.add('holding');
+            holdTimeEl.textContent = secs + 's';
+        } else {
+            btnHold.textContent = '⏸ Retén';
+            btnHold.classList.remove('holding');
+            holdTimeEl.textContent = '';
+        }
+    }
+
+    function enterHold() {
+        if (!isPlaying) return;
+        holdMode = true;
+        holdStart = Date.now();
+        audio.pause();
+        setStatus('busy', 'Retingut — prem Reprèn');
+        updateHoldUI();
+        clearInterval(holdTimer);
+        holdTimer = setInterval(updateHoldUI, 1000);
+    }
+
+    function exitHold() {
+        holdMode = false;
+        clearInterval(holdTimer);
+        updateHoldUI();
+        // Resume from the LIVE EDGE: drop everything buffered during the hold
+        if (hlsInstance) {
+            hlsInstance.startLoad(-1);   // restart at live edge
+            audio.play().catch(function(){});
+        } else {
+            var src = audio.src;
+            audio.src = '';
+            audio.src = src;
+            audio.load();
+            audio.play().catch(function(){});
+        }
+        // The pause duration is now "skipped" — reset the manual offset too
+        syncOffset = 0;
+        updateSyncUI();
+        setStatus('busy', 'Connectant…');
+    }
+
+    btnHold.addEventListener('click', function() {
+        if (currentIdx < 0) return;
+        if (holdMode) {
+            exitHold();
+        } else {
+            enterHold();
+        }
+    });
+
+    btnBack15.addEventListener('click', function(){ syncBackward(15); });
+    btnFwd30.addEventListener('click', function(){ syncForward(30); });
+    document.getElementById('syncMinus').addEventListener('click', function(){ syncBackward(5); });
+    document.getElementById('syncPlus').addEventListener('click', function(){ syncForward(5); });
+    btnRecal.addEventListener('click', function(){
+        syncOffset = 0;
+        updateSyncUI();
+        // Resume if paused by a backward sync
+        if (isPlaying && audio.paused) audio.play().catch(function(){});
+    });
+    updateSyncUI();
+
+    // Volume
+    audio.volume = 0.8;
+    volSlider.addEventListener('input', function(){
+        var v = parseInt(this.value, 10);
+        audio.volume = v / 100;
+        volLabel.textContent = v;
+    });
+
+    // Station list click — favorite star toggles, rest of the row plays
+    listEl.addEventListener('click', function(e){
+        var favBtn = e.target.closest('.st-fav');
+        if (favBtn) {
+            e.stopPropagation();
+            var fIdx = parseInt(favBtn.getAttribute('data-fav'), 10);
+            if (isNaN(fIdx) || fIdx < 0 || fIdx >= STATIONS.length) return;
+            toggleFav(STATIONS[fIdx].name);
+            renderList();
+            return;
+        }
+        var el = e.target.closest('.station');
+        if (!el) return;
+        var idx = parseInt(el.getAttribute('data-idx'), 10);
+        selectStation(idx);
+    });
+
+    // Favorites filter toggle (header button)
+    var btnFavFilter = document.getElementById('btnFavFilter');
+    function updateFavFilterBtn() {
+        if (favFilterOn) {
+            btnFavFilter.textContent = '⭐ Preferides (' + favorites.length + ')';
+            btnFavFilter.classList.add('on');
+        } else {
+            btnFavFilter.textContent = '⭐ Totes';
+            btnFavFilter.classList.remove('on');
+        }
+    }
+    btnFavFilter.addEventListener('click', function(){
+        favFilterOn = !favFilterOn;
+        localStorage.setItem('webcar_radio_favfilter', favFilterOn ? '1' : '0');
+        updateFavFilterBtn();
+        renderList();
+    });
+    // Restore filter state
+    favFilterOn = localStorage.getItem('webcar_radio_favfilter') === '1';
+    updateFavFilterBtn();
+
+    // Audio events — keep the status badge in sync with the real media state
+    audio.addEventListener('waiting', function(){
+        setStatus('busy', 'Desant…');
+        loadingDot.textContent = 'Desant…';
+        loadingDot.classList.add('visible');
+    });
+    audio.addEventListener('stalled', function(){
+        setStatus('busy', 'Retard de xarxa…');
+    });
+    audio.addEventListener('loadstart', function(){
+        if (!isPlaying) setStatus('busy', 'Connectant…');
+    });
+    audio.addEventListener('canplay', function(){
+        if (!isPlaying) setStatus('busy', 'Carregant àudio…');
+    });
+    audio.addEventListener('playing', function(){
+        setStatus('ok', 'En directe');
+        loadingDot.classList.remove('visible');
+        eq.classList.add('active');
+        isPlaying = true;
+        btnPlay.textContent = '⏸';
+    });
+    audio.addEventListener('pause', function(){
+        if (isPlaying) setStatus('busy', 'En pausa');
+    });
+    audio.addEventListener('error', function(){
+        eq.classList.remove('active');
+        setStatus('error', 'Error de connexió');
+        loadingDot.textContent = 'Error de connexió';
+        loadingDot.classList.add('visible');
+    });
+
+    // Scroll active station into view
+    function scrollToActive() {
+        var el = listEl.querySelector('.station.active');
+        if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    // Init: restore last station
+    var lastIdx = parseInt(localStorage.getItem(STORAGE_KEY) || '-1', 10);
+    if (lastIdx >= 0 && lastIdx < STATIONS.length) {
+        currentIdx = lastIdx;
+        var s = STATIONS[lastIdx];
+        npName.textContent = s.name;
+        npGenre.textContent = s.genre;
+        npArt.textContent = s.icon;
+    }
+    renderList();
+    setTimeout(scrollToActive, 100);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gasolineres - WebCar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:#0a0a14;color:#E0E0E0;
+    display:flex;flex-direction:column;
+    user-select:none;-webkit-user-select:none;
+}
+.header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 16px;background:#10101e;border-bottom:1px solid #222;
+    min-height:40px;flex-shrink:0;
+}
+.header h1{font-size:clamp(1rem,3.5vw,1.3rem);color:#90CAF9;font-weight:700}
+.header-info{font-size:clamp(.65rem,1.8vw,.8rem);color:#546E7A}
+
+/* Filters */
+.filters{
+    display:flex;gap:8px;padding:10px 16px;flex-shrink:0;
+    border-bottom:1px solid #1e1e3a;flex-wrap:wrap;align-items:center;
+}
+.filter-label{font-size:clamp(.7rem,2vw,.85rem);color:#78909C}
+.fuel-btn{
+    padding:6px 12px;border-radius:8px;border:1px solid #333;
+    background:#141428;color:#90CAF9;font-size:clamp(.7rem,2vw,.85rem);
+    cursor:pointer;transition:all .12s;white-space:nowrap;
+}
+.fuel-btn.active{background:#1565C0;border-color:#1565C0;color:#fff}
+.fuel-btn:active{opacity:.7}
+.radius-sel{
+    margin-left:auto;padding:5px 8px;border-radius:8px;border:1px solid #333;
+    background:#141428;color:#90CAF9;font-size:clamp(.7rem,2vw,.85rem);
+}
+.radius-sel option{background:#141428;color:#E0E0E0}
+
+/* Station list */
+.station-list{flex:1;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch}
+
+.station-card{
+    background:linear-gradient(145deg,#141428,#0d0d1e);
+    border:1px solid #1e1e3a;border-radius:12px;
+    padding:12px 14px;margin-bottom:8px;
+    display:flex;gap:12px;align-items:flex-start;
+    cursor:pointer;transition:border-color .12s;
+}
+.station-card:active{border-color:#1565C0}
+.station-card.best{border-color:#4CAF50;box-shadow:0 0 12px rgba(76,175,80,.15)}
+
+.rank{
+    font-size:clamp(1.2rem,4vw,1.6rem);font-weight:800;
+    color:#546E7A;min-width:28px;text-align:center;
+    line-height:1;padding-top:2px;
+}
+.station-card.best .rank{color:#4CAF50}
+
+.st-body{flex:1;min-width:0}
+.st-header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.st-name{font-size:clamp(.9rem,2.5vw,1.05rem);color:#E3F2FD;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.st-dist{font-size:clamp(.65rem,1.8vw,.8rem);color:#78909C;white-space:nowrap}
+.st-addr{font-size:clamp(.65rem,1.8vw,.78rem);color:#546E7A;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-schedule{font-size:clamp(.6rem,1.6vw,.72rem);color:#455A64;margin-top:1px}
+
+.st-prices{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.price-tag{
+    padding:3px 8px;border-radius:6px;font-size:clamp(.7rem,2vw,.85rem);
+    font-weight:600;font-variant-numeric:tabular-nums;
+    background:rgba(21,101,192,.12);color:#64B5F6;
+}
+.price-tag.main{background:#1565C0;color:#fff;font-size:clamp(.8rem,2.5vw,.95rem)}
+.station-card.best .price-tag.main{background:#4CAF50}
+
+.st-nav{
+    flex-shrink:0;align-self:center;
+    width:36px;height:36px;border-radius:50%;
+    background:rgba(21,101,192,.15);color:#64B5F6;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;border:none;cursor:pointer;
+}
+.st-nav:active{background:rgba(21,101,192,.3)}
+
+/* Recommendation banner */
+.reco-banner{
+    display:none;margin:8px;padding:10px 14px;border-radius:10px;
+    background:linear-gradient(145deg,#1b3a1b,#0d1f0d);border:1px solid #2E7D32;
+    font-size:clamp(.78rem,2.2vw,.92rem);color:#A5D6A7;flex-shrink:0;
+}
+.reco-banner.visible{display:block}
+.reco-banner strong{color:#66BB6A}
+
+/* Loading / Empty */
+.msg-box{
+    flex:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;padding:20px;
+}
+.msg-box .icon{font-size:clamp(2rem,8vw,3.5rem)}
+.msg-box .text{font-size:clamp(.85rem,2.5vw,1rem);color:#78909C;text-align:center;line-height:1.5}
+.spinner{width:32px;height:32px;border:3px solid #222;border-top-color:#64B5F6;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Search button */
+.btn-search{
+    padding:12px 24px;border-radius:12px;border:none;
+    background:#1565C0;color:#fff;font-weight:600;
+    font-size:clamp(.9rem,3vw,1.1rem);cursor:pointer;
+}
+.btn-search:active{background:#0D47A1}
+
+/* Data date */
+.data-date{font-size:clamp(.6rem,1.5vw,.7rem);color:#37474F;text-align:center;padding:4px 16px;flex-shrink:0}
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .header h1{font-size:1.4rem}
+body.aa-mode .btn-search{padding:18px 32px;font-size:1.3rem;border-radius:16px}
+body.aa-mode .fuel-btn{padding:14px 24px;font-size:1.2rem;border-radius:12px}
+body.aa-mode .radius-sel{padding:12px 18px;font-size:1.15rem;border-radius:12px}
+body.aa-mode .filter-label{font-size:1.1rem}
+body.aa-mode .station-card{padding:16px 18px;margin-bottom:12px;border-radius:14px}
+body.aa-mode .rank{font-size:1.8rem;min-width:36px}
+body.aa-mode .st-name{font-size:1.15rem}
+body.aa-mode .st-dist{font-size:.9rem}
+body.aa-mode .st-addr{font-size:.85rem}
+body.aa-mode .st-schedule{font-size:.8rem}
+body.aa-mode .price-tag{font-size:1rem;padding:5px 12px}
+body.aa-mode .price-tag.main{font-size:1.1rem}
+body.aa-mode .st-nav{width:56px;height:56px;font-size:1.6rem}
+body.aa-mode .reco-banner{font-size:1rem;padding:14px 18px}
+body.aa-mode .msg-box .text{font-size:1.15rem}
+</style>
+</head>
+<body>
+<script src="webcar-gas-api.js"></script>
+
+<div class="header">
+    <h1>⛽ Gasolineres</h1>
+    <span class="header-info" id="headerInfo"></span>
+</div>
+
+<div class="filters" id="filtersBar" style="display:none">
+    <span class="filter-label">Carburant:</span>
+    <button class="fuel-btn active" data-fuel="diesel">Dièsel</button>
+    <button class="fuel-btn" data-fuel="sp95">SP 95</button>
+    <button class="fuel-btn" data-fuel="sp98">SP 98</button>
+    <button class="fuel-btn" data-fuel="diesel+">Dièsel+</button>
+    <button class="fuel-btn" data-fuel="glp">GLP</button>
+    <select class="radius-sel" id="radiusSel">
+        <option value="3">3 km</option>
+        <option value="5" selected>5 km</option>
+        <option value="10">10 km</option>
+        <option value="15">15 km</option>
+        <option value="25">25 km</option>
+    </select>
+</div>
+
+<div class="reco-banner" id="recoBanner"></div>
+
+<div class="msg-box" id="msgBox">
+    <span class="icon">⛽</span>
+    <span class="text">Cerca gasolineres properes<br>amb els millors preus</span>
+    <button class="btn-search" id="btnSearch">📍 Cercar gasolineres</button>
+</div>
+
+<div class="station-list" id="stationList" style="display:none"></div>
+<div class="data-date" id="dataDate"></div>
+
+<script>
+(function(){
+    var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+    if (isAA) document.body.classList.add('aa-mode');
+
+    var BASE = location.href.split('?')[0];
+    var btnSearch  = document.getElementById('btnSearch');
+    var msgBox     = document.getElementById('msgBox');
+    var filtersBar = document.getElementById('filtersBar');
+    var listEl     = document.getElementById('stationList');
+    var recoBanner = document.getElementById('recoBanner');
+    var headerInfo = document.getElementById('headerInfo');
+    var dataDate   = document.getElementById('dataDate');
+    var radiusSel  = document.getElementById('radiusSel');
+
+    var currentFuel = 'diesel';
+    var currentLat  = 0;
+    var currentLng  = 0;
+    var stations    = [];
+
+    var FUEL_LABELS = {
+        'diesel': 'Dièsel A', 'diesel+': 'Dièsel Premium',
+        'sp95': 'Gasolina 95', 'sp98': 'Gasolina 98', 'glp': 'GLP'
+    };
+
+    // Fuel filter buttons
+    filtersBar.addEventListener('click', function(e) {
+        var btn = e.target.closest('.fuel-btn');
+        if (!btn) return;
+        var fuel = btn.getAttribute('data-fuel');
+        if (fuel === currentFuel) return;
+        currentFuel = fuel;
+        var btns = filtersBar.querySelectorAll('.fuel-btn');
+        for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i] === btn);
+        if (currentLat) fetchStations();
+    });
+
+    // Radius change
+    radiusSel.addEventListener('change', function() {
+        if (currentLat) fetchStations();
+    });
+
+    // Search button
+    btnSearch.addEventListener('click', function() {
+        locate();
+    });
+
+    function locate() {
+        showLoading('Obtenint ubicació…');
+        navigator.geolocation.getCurrentPosition(function(pos) {
+            currentLat = pos.coords.latitude;
+            currentLng = pos.coords.longitude;
+            fetchStations();
+        }, function(err) {
+            showError('Error GPS: ' + err.message);
+        }, { enableHighAccuracy: true, timeout: 15000 });
+    }
+
+    function fetchStations() {
+        showLoading('Cercant gasolineres…');
+        var radius = radiusSel.value;
+        var url = BASE + '?action=stations&lat=' + currentLat + '&lng=' + currentLng +
+                  '&radius=' + radius + '&fuel=' + encodeURIComponent(currentFuel);
+
+        fetch(url).then(function(r) { return r.json(); }).then(function(d) {
+            if (!d.ok) { showError(d.error || 'Error desconegut'); return; }
+            stations = d.stations || [];
+            if (d.date) dataDate.textContent = 'Dades: ' + d.date;
+            headerInfo.textContent = stations.length + ' resultats';
+            filtersBar.style.display = 'flex';
+
+            if (stations.length === 0) {
+                showError('No s\'han trobat gasolineres amb ' + FUEL_LABELS[currentFuel] + ' a ' + radius + ' km');
+                return;
+            }
+
+            renderStations();
+            showRecommendation();
+        }).catch(function(err) {
+            showError('Error de connexió: ' + err.message);
+        });
+    }
+
+    function renderStations() {
+        msgBox.style.display = 'none';
+        listEl.style.display = '';
+        var html = '';
+        for (var i = 0; i < stations.length; i++) {
+            var s = stations[i];
+            var isBest = (i === 0);
+            html += '<div class="station-card' + (isBest ? ' best' : '') + '" data-idx="' + i + '">';
+            html += '<div class="rank">' + (i + 1) + '</div>';
+            html += '<div class="st-body">';
+            html += '<div class="st-header"><span class="st-name">' + esc(s.name || 'Desconeguda') + '</span>';
+            html += '<span class="st-dist">' + s.dist + ' km</span></div>';
+            html += '<div class="st-addr">' + esc(s.address) + (s.town ? ', ' + esc(s.town) : '') + '</div>';
+            if (s.schedule) html += '<div class="st-schedule">🕐 ' + esc(s.schedule) + '</div>';
+
+            html += '<div class="st-prices">';
+            // Main price
+            html += '<span class="price-tag main">' + s.price.toFixed(3) + ' €/' + (currentFuel === 'glp' ? 'kg' : 'L') + '</span>';
+            // Other prices
+            var p = s.prices || {};
+            for (var fk in p) {
+                if (fk !== currentFuel) {
+                    html += '<span class="price-tag">' + shortFuel(fk) + ' ' + p[fk].toFixed(3) + '</span>';
+                }
+            }
+            html += '</div>';
+            html += '</div>';
+            html += '<button class="st-nav" data-lat="' + s.lat + '" data-lng="' + s.lng + '" title="Navegar">🧭</button>';
+            html += '</div>';
+        }
+        listEl.innerHTML = html;
+    }
+
+    function shortFuel(fk) {
+        var m = { 'diesel':'D', 'diesel+':'D+', 'sp95':'95', 'sp98':'98', 'glp':'GLP' };
+        return m[fk] || fk;
+    }
+
+    function showRecommendation() {
+        if (stations.length < 2) { recoBanner.classList.remove('visible'); return; }
+        var best = stations[0];
+        var worst = stations[stations.length - 1];
+        var saving = worst.price - best.price;
+        if (saving <= 0) { recoBanner.classList.remove('visible'); return; }
+        // Saving per 50L tank
+        var tank50 = (saving * 50).toFixed(2);
+        recoBanner.innerHTML = '💡 Recomanació: <strong>' + esc(best.name) + '</strong> a ' + best.dist + ' km — ' +
+            best.price.toFixed(3) + ' €/L. Estalvi de <strong>' + tank50 + ' €</strong> per dipòsit (50L) vs la més cara.';
+        recoBanner.classList.add('visible');
+    }
+
+    // Navigate
+    listEl.addEventListener('click', function(e) {
+        var nav = e.target.closest('.st-nav');
+        if (nav) {
+            var lat = nav.getAttribute('data-lat');
+            var lng = nav.getAttribute('data-lng');
+            if (isAA) {
+                window.location.href = 'google.navigation:q=' + lat + ',' + lng + '&mode=d';
+            } else {
+                window.open('https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng + '&travelmode=driving', '_blank');
+            }
+            return;
+        }
+    });
+
+    function showLoading(msg) {
+        recoBanner.classList.remove('visible');
+        listEl.style.display = 'none';
+        msgBox.style.display = 'flex';
+        msgBox.innerHTML = '<div class="spinner"></div><span class="text">' + esc(msg) + '</span>';
+    }
+    function showError(msg) {
+        msgBox.style.display = 'flex';
+        listEl.style.display = 'none';
+        msgBox.innerHTML = '<span class="icon">😕</span><span class="text">' + esc(msg) + '</span>' +
+            '<button class="btn-search" id="btnRetry">🔄 Tornar a cercar</button>';
+        document.getElementById('btnRetry').addEventListener('click', function(){ locate(); });
+    }
+
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s || '';
+        return d.innerHTML;
+    }
+
+    // Init: check geolocation
+    if (!navigator.geolocation) {
+        showError('GPS no disponible en aquest navegador');
+    }
+})();
+</script>
+</body>
+</html>

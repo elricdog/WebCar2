@@ -1,0 +1,1004 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>WebCar News</title>
+<style>
+:root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #00b4d8;
+    --green: #00c853;
+    --text: #eee;
+    --text2: #aab;
+    --radius: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    height: 100%; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+}
+body { display: flex; flex-direction: column; }
+
+/* ===== PIN SCREEN ===== */
+.pin-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px;
+}
+.pin-screen h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); }
+.pin-dots {
+    display: flex; gap: 12px; margin: 8px 0;
+}
+.pin-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--text2);
+    background: transparent;
+    transition: background .15s, border-color .15s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+.pin-dot.wrong { background: #f44; border-color: #f44; animation: shake .4s; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+.pin-pad {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; width: 240px;
+}
+.pin-key {
+    background: var(--surface); color: var(--text);
+    border: 1px solid #334; border-radius: 12px;
+    font-size: 22px; font-weight: 600;
+    padding: 14px; cursor: pointer;
+    transition: background .1s, transform .1s;
+    text-align: center;
+}
+.pin-key:active { background: var(--card); transform: scale(0.93); }
+.pin-key.pin-del { font-size: 16px; }
+.pin-msg {
+    font-size: 12px; color: var(--text2);
+    min-height: 1.4em; text-align: center;
+}
+
+.app-content { display: none; flex-direction: column; flex: 1; height: 100%; }
+.app-content.visible { display: flex; }
+
+/* Start screen */
+.start-screen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+}
+.start-screen .start-icon { font-size: 64px; }
+.start-screen .start-title {
+    font-size: clamp(18px, 3vw, 24px);
+    color: var(--text); font-weight: 600;
+}
+.start-screen .start-desc {
+    font-size: clamp(12px, 2vw, 14px);
+    color: var(--text2); text-align: center;
+    max-width: 320px; line-height: 1.5;
+}
+.btn-start {
+    padding: 18px 50px;
+    border-radius: 30px;
+    font-size: 22px;
+    font-weight: 700;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+}
+.btn-start:hover { background: #d1354f; }
+.btn-start:active { transform: scale(0.95); }
+
+/* Header */
+.header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px;
+    background: #111128;
+    border-bottom: 1px solid #2a2a4a;
+    flex-shrink: 0;
+    min-height: 36px;
+}
+.header h1 {
+    margin: 0; font-size: clamp(13px, 2.2vw, 18px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.header-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.header-btn {
+    background: var(--surface); color: var(--text); border: 1px solid #334;
+    border-radius: 8px; padding: 4px 10px;
+    font-size: clamp(11px, 1.6vw, 14px); cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+}
+.header-btn:hover, .header-btn:active { background: var(--card); }
+.header-btn.active { background: var(--accent); border-color: var(--accent); }
+
+/* Filter tabs */
+.filters {
+    display: flex; gap: 4px; padding: 4px 8px;
+    background: var(--surface); flex-shrink: 0;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.filter-btn {
+    background: transparent; color: var(--text2); border: 1px solid transparent;
+    border-radius: 16px; padding: 3px 12px;
+    font-size: clamp(10px, 1.4vw, 13px); cursor: pointer;
+    white-space: nowrap; transition: all .15s;
+}
+.filter-btn.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.filter-btn:hover:not(.active) { background: rgba(255,255,255,.07); }
+
+/* News list */
+.news-list {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 6px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+}
+.news-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--card); border-radius: var(--radius);
+    padding: 10px; margin-bottom: 6px;
+    cursor: pointer; transition: background .15s, transform .1s;
+    text-decoration: none; color: inherit;
+    min-height: 60px;
+}
+.news-item:hover { background: #1a4a80; }
+.news-item:active { transform: scale(0.98); }
+.news-thumb {
+    width: 72px; height: 72px; min-width: 72px;
+    border-radius: 10px; object-fit: cover;
+    background: var(--surface);
+}
+.news-thumb.placeholder {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; color: var(--text2);
+}
+.news-body { flex: 1; min-width: 0; }
+.news-title {
+    font-size: clamp(12px, 1.8vw, 15px); font-weight: 600;
+    line-height: 1.3; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.news-meta {
+    font-size: clamp(9px, 1.2vw, 11px); color: var(--text2);
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.news-source {
+    background: rgba(255,255,255,.08); border-radius: 4px;
+    padding: 1px 6px; font-weight: 500;
+}
+.news-desc {
+    font-size: clamp(10px, 1.3vw, 12px); color: var(--text2);
+    margin-top: 4px; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* TTS Panel */
+.tts-panel {
+    flex-shrink: 0;
+    background: #111128; border-top: 1px solid #2a2a4a;
+    padding: 6px 10px;
+    display: none;
+}
+.tts-panel.visible { display: block; }
+.tts-controls {
+    display: flex; gap: 6px; align-items: center;
+}
+.tts-btn {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 50%; width: 40px; height: 40px;
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, transform .1s;
+    flex-shrink: 0;
+}
+.tts-btn:hover { background: #d1354f; }
+.tts-btn:active { transform: scale(0.92); }
+.tts-btn.stop { background: #555; }
+.tts-btn.stop:hover { background: #777; }
+.tts-progress {
+    flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.tts-status {
+    font-size: clamp(10px, 1.3vw, 12px); color: var(--text2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tts-bar-bg {
+    height: 4px; background: var(--surface); border-radius: 2px; overflow: hidden;
+}
+.tts-bar {
+    height: 100%; background: var(--accent); border-radius: 2px;
+    width: 0%; transition: width .3s;
+}
+
+/* Loading */
+.loading {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    flex: 1; gap: 12px; color: var(--text2);
+}
+.spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--surface); border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.error-msg {
+    text-align: center; color: var(--accent);
+    padding: 20px; font-size: 14px;
+}
+
+/* Cost footer */
+.footer {
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px 8px;
+    background: #111128; border-top: 1px solid #2a2a4a;
+    flex-shrink: 0; gap: 8px;
+}
+.cost-info {
+    font-size: clamp(9px, 1.2vw, 11px);
+    color: #666; white-space: nowrap;
+}
+.cost-reset {
+    background: transparent; color: #666; border: 1px solid #333;
+    border-radius: 6px; padding: 2px 8px;
+    font-size: clamp(9px, 1.2vw, 11px); cursor: pointer;
+    transition: color .15s;
+}
+.cost-reset:hover { color: var(--text2); border-color: #555; }
+
+/* Drag-scroll on news list (mouse) */
+.news-list.dragging { cursor: grabbing; }
+.news-list.dragging * { pointer-events: none; }
+
+/* Scroll nav buttons */
+.scroll-nav {
+    position: fixed;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 90;
+}
+.scroll-nav.visible { display: flex; }
+.scroll-nav-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(30,30,60,0.85);
+    border: 1px solid #2a2a4a;
+    color: var(--text2);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.scroll-nav-btn:hover { background: rgba(50,50,90,0.9); color: #fff; }
+.scroll-nav-btn:active { transform: scale(0.9); }
+
+/* Responsive */
+@media (min-width: 600px) {
+    .header { padding: 8px 14px; }
+    .news-item { padding: 12px; }
+    .news-thumb { width: 90px; height: 90px; min-width: 90px; }
+    .tts-btn { width: 48px; height: 48px; font-size: 22px; }
+}
+
+/* Android Auto – bigger touch targets */
+body.aa-mode .btn-start { padding: 28px 64px; font-size: 30px; border-radius: 40px; }
+body.aa-mode .start-screen .start-icon { font-size: 80px; }
+body.aa-mode .start-screen .start-title { font-size: 28px; }
+body.aa-mode .start-screen .start-desc { font-size: 16px; max-width: 420px; }
+body.aa-mode .header { min-height: 52px; padding: 8px 14px; }
+body.aa-mode .header h1 { font-size: 20px; }
+body.aa-mode .header-btn { padding: 10px 18px; font-size: 16px; border-radius: 12px; }
+body.aa-mode .filter-btn { padding: 10px 20px; font-size: 16px; border-radius: 20px; }
+body.aa-mode .filters { gap: 8px; padding: 8px 12px; }
+body.aa-mode .news-item { padding: 14px; margin-bottom: 8px; min-height: 80px; gap: 14px; }
+body.aa-mode .news-thumb { width: 90px; height: 90px; min-width: 90px; }
+body.aa-mode .news-title { font-size: 17px; -webkit-line-clamp: 4; }
+body.aa-mode .news-meta { font-size: 13px; }
+body.aa-mode .news-desc { font-size: 14px; }
+body.aa-mode .tts-btn { width: 56px; height: 56px; font-size: 24px; }
+body.aa-mode .tts-status { font-size: 14px; }
+body.aa-mode .scroll-nav-btn { width: 56px; height: 56px; font-size: 24px; }
+body.aa-mode .footer { padding: 8px 12px; }
+body.aa-mode .cost-info { font-size: 13px; }
+
+/* News detail modal (Android Auto) */
+.news-modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.7);
+    align-items: center; justify-content: center;
+    padding: 16px;
+}
+.news-modal-overlay.visible { display: flex; }
+.news-modal {
+    background: var(--surface); border-radius: 16px;
+    max-width: 600px; width: 100%;
+    max-height: 85vh; overflow-y: auto;
+    padding: 20px; position: relative;
+    border: 1px solid #334;
+    -webkit-overflow-scrolling: touch;
+}
+.news-modal-close {
+    position: sticky; top: 0; float: right;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 50%; width: 44px; height: 44px;
+    font-size: 22px; cursor: pointer; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+}
+.news-modal-close:active { transform: scale(0.9); }
+.news-modal-img {
+    width: 100%; max-height: 240px; object-fit: cover;
+    border-radius: 12px; margin-bottom: 14px;
+}
+.news-modal-title {
+    font-size: 20px; font-weight: 700; line-height: 1.3;
+    margin-bottom: 8px; color: var(--text);
+}
+.news-modal-meta {
+    font-size: 13px; color: var(--text2);
+    margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap;
+}
+.news-modal-desc {
+    font-size: 16px; line-height: 1.6; color: var(--text);
+}
+.news-modal-link {
+    display: inline-block; margin-top: 16px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 12px; padding: 12px 24px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    text-decoration: none; text-align: center;
+}
+</style>
+</head>
+<body>
+<script src="webcar-ai-api.js"></script>
+
+<!-- ===== PIN SCREEN ===== -->
+<div class="pin-screen" id="pinScreen">
+    <h2>🔒 Introdueix el PIN</h2>
+    <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+        <span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-pad">
+        <button class="pin-key" data-k="1">1</button>
+        <button class="pin-key" data-k="2">2</button>
+        <button class="pin-key" data-k="3">3</button>
+        <button class="pin-key" data-k="4">4</button>
+        <button class="pin-key" data-k="5">5</button>
+        <button class="pin-key" data-k="6">6</button>
+        <button class="pin-key" data-k="7">7</button>
+        <button class="pin-key" data-k="8">8</button>
+        <button class="pin-key" data-k="9">9</button>
+        <button class="pin-key" data-k="">&#8203;</button>
+        <button class="pin-key" data-k="0">0</button>
+        <button class="pin-key pin-del" data-k="del">⌫</button>
+    </div>
+    <div class="pin-msg" id="pinMsg"></div>
+</div>
+
+<div class="app-content" id="appContent">
+
+<div class="start-screen" id="startScreen">
+    <div class="start-icon">📰</div>
+    <div class="start-title">WebCar Notícies</div>
+    <div class="start-desc">Notícies de múltiples fonts amb resums per IA.<br>Prem per carregar les últimes notícies.</div>
+    <button class="btn-start" id="btnStart">▶ LLEGIR NOTÍCIES</button>
+</div>
+
+<div class="header" id="mainHeader" style="display:none">
+    <h1>📰 Notícies</h1>
+    <div class="header-actions">
+        <button class="header-btn" id="btnTts" title="Llegir notícies">🔊 Llegir</button>
+        <button class="header-btn" id="btnRefresh" title="Actualitzar">🔄</button>
+    </div>
+</div>
+
+<div class="filters" id="filters" style="display:none">
+    <button class="filter-btn active" data-filter="all">Totes</button>
+    <button class="filter-btn" data-filter="ca">🇪🇸 Català</button>
+    <button class="filter-btn" data-filter="es">🇪🇸 Castellà</button>
+    <button class="filter-btn" data-filter="en">🇬🇧 English</button>
+    <button class="filter-btn" data-filter="Tech">💻 Tech</button>
+</div>
+
+<div class="news-list" id="newsList" style="display:none"></div>
+
+<div class="scroll-nav" id="scrollNav">
+    <button class="scroll-nav-btn" id="btnScrollTop" title="Primera notícia">▲</button>
+    <button class="scroll-nav-btn" id="btnScrollBottom" title="Última notícia">▼</button>
+</div>
+
+<div class="tts-panel" id="ttsPanel">
+    <div class="tts-controls">
+        <button class="tts-btn" id="btnTtsPlay" title="Reproduir / Pausar">▶</button>
+        <button class="tts-btn stop" id="btnTtsStop" title="Aturar">⏹</button>
+        <div class="tts-progress">
+            <div class="tts-status" id="ttsStatus">Preparat</div>
+            <div class="tts-bar-bg"><div class="tts-bar" id="ttsBar"></div></div>
+        </div>
+    </div>
+</div>
+
+<div class="footer" id="mainFooter" style="display:none">
+    <span class="cost-info" id="costInfo">💰 $0.0000 / Σ $0.0000</span>
+    <button class="cost-reset" id="costReset" title="Reset total">↺</button>
+</div>
+
+</div><!-- /app-content -->
+
+<!-- News detail modal (AA mode) -->
+<div class="news-modal-overlay" id="newsModal">
+    <div class="news-modal">
+        <button class="news-modal-close" id="newsModalClose">✕</button>
+        <img class="news-modal-img" id="newsModalImg" src="" alt="" style="display:none">
+        <div class="news-modal-title" id="newsModalTitle"></div>
+        <div class="news-modal-meta" id="newsModalMeta"></div>
+        <div class="news-modal-desc" id="newsModalDesc"></div>
+        <a class="news-modal-link" id="newsModalLink" href="#" target="_blank" rel="noopener">🔗 Obrir article complet</a>
+    </div>
+</div>
+
+<script>
+(function() {
+    // PIN GATE — code 3517, 60-min session (shared)
+    var CORRECT_PIN = '3517';
+    var PIN_SESSION_KEY = 'webcar_pin_ts';
+    var PIN_SESSION_MS = 60 * 60 * 1000;
+    var pinScreen = document.getElementById('pinScreen');
+    var pinDots   = document.getElementById('pinDots').children;
+    var pinMsg    = document.getElementById('pinMsg');
+    var appContent= document.getElementById('appContent');
+    var pinEntry  = '';
+
+    function isPinSessionValid() {
+        var ts = parseInt(localStorage.getItem(PIN_SESSION_KEY) || '0', 10);
+        return (Date.now() - ts) < PIN_SESSION_MS;
+    }
+    function isPinDisabled() { return new URLSearchParams(location.search).get('PINSecurity') === '0'; }
+    function grantAccess() {
+        localStorage.setItem(PIN_SESSION_KEY, Date.now().toString());
+        pinScreen.style.display = 'none';
+        appContent.classList.add('visible');
+        initApp();
+    }
+    if (isPinDisabled() || isPinSessionValid()) {
+        grantAccess();
+    } else {
+        var keys = document.querySelectorAll('.pin-key');
+        for (var i = 0; i < keys.length; i++) keys[i].addEventListener('click', handlePinKey);
+    }
+    function handlePinKey(e) {
+        var k = e.currentTarget.getAttribute('data-k');
+        if (k === '') return;
+        if (k === 'del') { pinEntry = pinEntry.slice(0, -1); updatePinDots(); return; }
+        if (pinEntry.length >= 4) return;
+        pinEntry += k;
+        updatePinDots();
+        if (pinEntry.length === 4) {
+            if (pinEntry === CORRECT_PIN) {
+                for (var j = 0; j < pinDots.length; j++) { pinDots[j].style.borderColor = pinDots[j].style.background = '#00c853'; }
+                setTimeout(grantAccess, 250);
+            } else {
+                for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.add('wrong');
+                pinMsg.textContent = 'PIN incorrecte';
+                setTimeout(function() {
+                    pinEntry = ''; updatePinDots();
+                    for (var j = 0; j < pinDots.length; j++) pinDots[j].classList.remove('wrong');
+                    pinMsg.textContent = '';
+                }, 600);
+            }
+        }
+    }
+    function updatePinDots() {
+        for (var i = 0; i < pinDots.length; i++) {
+            if (i < pinEntry.length) pinDots[i].classList.add('filled');
+            else pinDots[i].classList.remove('filled');
+            pinDots[i].style.borderColor = ''; pinDots[i].style.background = '';
+        }
+    }
+
+    var appInited = false;
+    function initApp() {
+    if (appInited) return;
+    appInited = true;
+
+const BASE = location.pathname;
+let allNews = [];
+let currentFilter = 'all';
+let synthVoice = null;
+let ttsChunks = [];
+let ttsIndex = 0;
+let ttsSpeaking = false;
+
+// Android Auto detection
+var isAA = window.WebCar2 && window.WebCar2.isAndroidAuto;
+if (isAA) document.body.classList.add('aa-mode');
+
+// Gemini 2.0 Flash pricing (per 1M tokens): input $0.10, output $0.40
+const COST_INPUT  = 0.10 / 1000000;
+const COST_OUTPUT = 0.40 / 1000000;
+let totalCost = parseFloat(localStorage.getItem('news_total_cost') || '0');
+let lastCost = 0;
+let ttsPaused = false;
+let ttsFullText = '';
+
+// ================
+// Init
+// ================
+function startApp() {
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('mainHeader').style.display = '';
+    document.getElementById('filters').style.display = '';
+    document.getElementById('newsList').style.display = '';
+    document.getElementById('mainFooter').style.display = '';
+    document.getElementById('scrollNav').classList.add('visible');
+
+    loadNews();
+    initTtsVoice();
+    updateCostUI();
+
+    // Drag-scroll on news list (vertical, for mouse users)
+    initDragScroll(document.getElementById('newsList'));
+}
+
+function setupListeners() {
+    document.getElementById('btnStart').addEventListener('click', startApp);
+    document.getElementById('btnRefresh').addEventListener('click', function() { loadNews(true); });
+    document.getElementById('btnScrollTop').addEventListener('click', function() {
+        document.getElementById('newsList').scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('btnScrollBottom').addEventListener('click', function() {
+        var nl = document.getElementById('newsList');
+        nl.scrollTo({ top: nl.scrollHeight, behavior: 'smooth' });
+    });
+    document.getElementById('btnTts').addEventListener('click', toggleTtsPanel);
+    document.getElementById('btnTtsPlay').addEventListener('click', toggleTtsPlayback);
+    document.getElementById('btnTtsStop').addEventListener('click', stopTts);
+    document.getElementById('costReset').addEventListener('click', resetCost);
+
+    // Filter buttons
+    document.getElementById('filters').addEventListener('click', function(e) {
+        var btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentFilter = btn.getAttribute('data-filter');
+        renderNews();
+    });
+}
+// If DOMContentLoaded already fired (likely after PIN), run immediately
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupListeners);
+} else {
+    setupListeners();
+}
+
+// ================
+// News fetching
+// ================
+async function loadNews(refresh) {
+    var list = document.getElementById('newsList');
+    list.innerHTML = '<div class="loading" id="loadingSpinner"><div class="spinner"></div><span>Carregant notícies…</span></div>';
+
+    try {
+        var url = BASE + '?api=news';
+        if (refresh) url += '&refresh=1';
+        var r = await fetch(url);
+        var data = await r.json();
+        if (data.ok) {
+            allNews = data.news;
+            renderNews();
+        } else {
+            list.innerHTML = '<div class="error-msg">Error: ' + escHtml(data.error || 'Unknown') + '</div>';
+        }
+    } catch (e) {
+        list.innerHTML = '<div class="error-msg">Error de connexió</div>';
+    }
+}
+
+function renderNews() {
+    var list = document.getElementById('newsList');
+    var filtered = filterNews(allNews, currentFilter);
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="error-msg">No hi ha notícies per aquest filtre</div>';
+        return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+        var n = filtered[i];
+        var thumbHtml;
+        if (n.image) {
+            thumbHtml = '<img class="news-thumb" src="' + escAttr(n.image) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=\\\'news-thumb placeholder\\\'>📰</div>\'">';
+        } else {
+            thumbHtml = '<div class="news-thumb placeholder">📰</div>';
+        }
+
+        var timeAgo = n.date ? formatTimeAgo(n.date) : '';
+
+        if (isAA) {
+            html += '<div class="news-item" data-idx="' + i + '">'
+                + thumbHtml
+                + '<div class="news-body">'
+                + '<p class="news-title">' + escHtml(n.title) + '</p>'
+                + '<div class="news-meta">'
+                + '<span class="news-source">' + escHtml(n.source) + '</span>'
+                + (timeAgo ? '<span>' + timeAgo + '</span>' : '')
+                + '</div>'
+                + (n.desc ? '<p class="news-desc">' + escHtml(n.desc) + '</p>' : '')
+                + '</div></div>';
+        } else {
+            html += '<a class="news-item" href="' + escAttr(n.link) + '" target="_blank" rel="noopener">'
+                + thumbHtml
+                + '<div class="news-body">'
+                + '<p class="news-title">' + escHtml(n.title) + '</p>'
+                + '<div class="news-meta">'
+                + '<span class="news-source">' + escHtml(n.source) + '</span>'
+                + (timeAgo ? '<span>' + timeAgo + '</span>' : '')
+                + '</div>'
+                + (n.desc ? '<p class="news-desc">' + escHtml(n.desc) + '</p>' : '')
+                + '</div></a>';
+        }
+    }
+    list.innerHTML = html;
+
+    // AA mode: attach click handler to open modal
+    if (isAA) {
+        list.querySelectorAll('.news-item[data-idx]').forEach(function(el) {
+            el.addEventListener('click', function() {
+                var idx = parseInt(this.getAttribute('data-idx'), 10);
+                var filtered = filterNews(allNews, currentFilter);
+                if (filtered[idx]) openNewsModal(filtered[idx]);
+            });
+        });
+    }
+}
+
+// ===== News Modal (Android Auto) =====
+function openNewsModal(item) {
+    var overlay = document.getElementById('newsModal');
+    var img = document.getElementById('newsModalImg');
+    if (item.image) { img.src = item.image; img.style.display = ''; }
+    else { img.src = ''; img.style.display = 'none'; }
+    document.getElementById('newsModalTitle').textContent = item.title;
+    var metaParts = item.source;
+    if (item.date) { var ta = formatTimeAgo(item.date); if (ta) metaParts += ' · ' + ta; }
+    document.getElementById('newsModalMeta').textContent = metaParts;
+    document.getElementById('newsModalDesc').textContent = item.desc || 'Sense descripció disponible.';
+    document.getElementById('newsModalLink').href = item.link;
+    overlay.classList.add('visible');
+}
+function closeNewsModal() {
+    document.getElementById('newsModal').classList.remove('visible');
+}
+document.getElementById('newsModalClose').addEventListener('click', closeNewsModal);
+document.getElementById('newsModal').addEventListener('click', function(e) {
+    if (e.target === this) closeNewsModal();
+});
+
+function filterNews(news, filter) {
+    if (filter === 'all') return news;
+    return news.filter(function(n) {
+        return n.lang === filter || n.cat === filter;
+    });
+}
+
+// ================
+// Text-to-Speech
+// ================
+function initTtsVoice() {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.onvoiceschanged = pickVoice;
+    pickVoice();
+}
+
+function pickVoice() {
+    var voices = window.speechSynthesis.getVoices();
+    synthVoice = voices.find(function(v) { return v.lang.startsWith('ca'); })
+              || voices.find(function(v) { return v.lang.startsWith('es'); })
+              || null;
+}
+
+function toggleTtsPanel() {
+    var panel = document.getElementById('ttsPanel');
+    var btn = document.getElementById('btnTts');
+    if (panel.classList.contains('visible')) {
+        stopTts();
+        panel.classList.remove('visible');
+        btn.classList.remove('active');
+    } else {
+        panel.classList.add('visible');
+        btn.classList.add('active');
+    }
+}
+
+async function toggleTtsPlayback() {
+    if (ttsPaused) {
+        // Resume
+        resumeTts();
+        return;
+    }
+    if (ttsSpeaking) {
+        // Pause
+        pauseTts();
+        return;
+    }
+
+    // Start fresh: get headlines and ask Gemini to create a bulletin
+    var filtered = filterNews(allNews, currentFilter);
+    if (filtered.length === 0) return;
+
+    var headlines = filtered.slice(0, 10).map(function(n) {
+        return { title: n.title, desc: n.desc, source: n.source };
+    });
+
+    // Determine dominant language
+    var langCount = {};
+    filtered.slice(0, 10).forEach(function(n) {
+        langCount[n.lang] = (langCount[n.lang] || 0) + 1;
+    });
+    var bestLang = 'ca';
+    var bestCount = 0;
+    for (var l in langCount) {
+        if (langCount[l] > bestCount) {
+            bestCount = langCount[l];
+            bestLang = l;
+        }
+    }
+
+    setTtsStatus('Preparant resum…');
+    document.getElementById('btnTtsPlay').textContent = '⏳';
+
+    try {
+        var fd = new FormData();
+        fd.append('data', JSON.stringify({ headlines: headlines, lang: bestLang }));
+        var r = await fetch(BASE + '?api=summarize', {
+            method: 'POST',
+            body: fd
+        });
+        var data = await r.json();
+        if (!data.ok) {
+            setTtsStatus('Error: ' + (data.error || 'Unknown'));
+            document.getElementById('btnTtsPlay').textContent = '▶';
+            return;
+        }
+
+        if (data.tokens) trackCost(data.tokens);
+        ttsFullText = data.text;
+        // Split into sentences for progress tracking
+        ttsChunks = splitIntoChunks(ttsFullText);
+        ttsIndex = 0;
+        ttsSpeaking = true;
+        ttsPaused = false;
+        document.getElementById('btnTtsPlay').textContent = '⏸';
+        speakNextChunk();
+    } catch (e) {
+        setTtsStatus('Error de connexió');
+        document.getElementById('btnTtsPlay').textContent = '▶';
+    }
+}
+
+function splitIntoChunks(text) {
+    // Split by sentence boundaries, keeping chunks manageable
+    var raw = text.match(/[^.!?]+[.!?]+[\s]*/g) || [text];
+    // Group into chunks of ~2 sentences for natural flow
+    var chunks = [];
+    var buf = '';
+    for (var i = 0; i < raw.length; i++) {
+        buf += raw[i];
+        if ((i + 1) % 2 === 0 || i === raw.length - 1) {
+            chunks.push(buf.trim());
+            buf = '';
+        }
+    }
+    return chunks;
+}
+
+function speakNextChunk() {
+    if (ttsIndex >= ttsChunks.length) {
+        finishTts();
+        return;
+    }
+
+    var chunk = ttsChunks[ttsIndex];
+    setTtsStatus(chunk.substring(0, 80) + (chunk.length > 80 ? '…' : ''));
+    updateTtsBar();
+
+    // Android native
+    if (window.AndroidTTS && window.AndroidTTS.isAvailable()) {
+        window.AndroidTTS.speak(chunk);
+        // Estimate duration, then advance
+        var duration = Math.max(2000, chunk.length * 60);
+        setTimeout(function() {
+            ttsIndex++;
+            if (ttsSpeaking && !ttsPaused) speakNextChunk();
+        }, duration);
+        return;
+    }
+
+    if (!('speechSynthesis' in window)) {
+        setTtsStatus('TTS no disponible');
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(chunk);
+    u.rate = 1.0;
+    if (synthVoice) u.voice = synthVoice;
+
+    u.onend = function() {
+        ttsIndex++;
+        if (ttsSpeaking && !ttsPaused) speakNextChunk();
+    };
+    u.onerror = function() {
+        ttsIndex++;
+        if (ttsSpeaking && !ttsPaused) speakNextChunk();
+    };
+
+    window.speechSynthesis.speak(u);
+}
+
+function pauseTts() {
+    ttsPaused = true;
+    if ('speechSynthesis' in window) window.speechSynthesis.pause();
+    document.getElementById('btnTtsPlay').textContent = '▶';
+    setTtsStatus('En pausa');
+}
+
+function resumeTts() {
+    ttsPaused = false;
+    if ('speechSynthesis' in window) window.speechSynthesis.resume();
+    document.getElementById('btnTtsPlay').textContent = '⏸';
+    setTtsStatus('Reproduint…');
+}
+
+function stopTts() {
+    ttsSpeaking = false;
+    ttsPaused = false;
+    ttsIndex = 0;
+    ttsChunks = [];
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    document.getElementById('btnTtsPlay').textContent = '▶';
+    setTtsStatus('Preparat');
+    document.getElementById('ttsBar').style.width = '0%';
+}
+
+function finishTts() {
+    ttsSpeaking = false;
+    ttsPaused = false;
+    document.getElementById('btnTtsPlay').textContent = '▶';
+    setTtsStatus('Lectura completada ✓');
+    document.getElementById('ttsBar').style.width = '100%';
+}
+
+function setTtsStatus(text) {
+    document.getElementById('ttsStatus').textContent = text;
+}
+
+function updateTtsBar() {
+    var pct = ttsChunks.length > 0 ? Math.round((ttsIndex / ttsChunks.length) * 100) : 0;
+    document.getElementById('ttsBar').style.width = pct + '%';
+}
+
+// ================
+// Drag scroll (vertical for mouse)
+// ================
+function initDragScroll(el) {
+    var isDown = false, startY, scrollStart;
+    el.addEventListener('mousedown', function(e) {
+        if (e.target.closest('a')) return; // don't interfere with clicks
+        if (el.scrollHeight <= el.clientHeight) return;
+        isDown = true;
+        el.classList.add('dragging');
+        startY = e.pageY;
+        scrollStart = el.scrollTop;
+        e.preventDefault();
+    });
+    document.addEventListener('mousemove', function(e) {
+        if (!isDown) return;
+        e.preventDefault();
+        el.scrollTop = scrollStart - (e.pageY - startY);
+    });
+    document.addEventListener('mouseup', function() {
+        if (!isDown) return;
+        isDown = false;
+        el.classList.remove('dragging');
+    });
+}
+
+// ================
+// Utilities
+// ================
+function escHtml(s) {
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+}
+function escAttr(s) {
+    return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ================
+// Cost tracking
+// ================
+function trackCost(tokens) {
+    if (!tokens) return;
+    lastCost = (tokens.input || 0) * COST_INPUT + (tokens.output || 0) * COST_OUTPUT;
+    totalCost += lastCost;
+    localStorage.setItem('news_total_cost', totalCost.toString());
+    updateCostUI();
+}
+function updateCostUI() {
+    var el = document.getElementById('costInfo');
+    el.textContent = '💰 ' + formatCost(lastCost) + ' / Σ ' + formatCost(totalCost);
+}
+function formatCost(c) {
+    if (c < 0.01) return (c * 100).toFixed(4) + '¢';
+    return '$' + c.toFixed(4);
+}
+function resetCost() {
+    totalCost = 0; lastCost = 0;
+    localStorage.setItem('news_total_cost', '0');
+    updateCostUI();
+}
+
+function formatTimeAgo(dateStr) {
+    try {
+        var d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '';
+        var now = new Date();
+        var diff = Math.floor((now - d) / 1000);
+        if (diff < 60) return 'ara';
+        if (diff < 3600) return Math.floor(diff / 60) + ' min';
+        if (diff < 86400) return Math.floor(diff / 3600) + ' h';
+        if (diff < 172800) return 'ahir';
+        return Math.floor(diff / 86400) + ' dies';
+    } catch (e) {
+        return '';
+    }
+}
+
+    } // end initApp
+})();
+</script>
+
+</body>
+</html>
