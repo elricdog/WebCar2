@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default rules: back up everything (SharedPreferences, databases, files).
+     See https://developer.android.com/about/versions/12/backup-restore#xml-changes -->
+<data-extraction-rules>
+    <cloud-backup />
+    <device-transfer />
+</data-extraction-rules>

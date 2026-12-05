@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- APK downloads for self-update (cache/file_path = getExternalCacheDir()/file_path) -->
+    <external-cache-path name="apk_downloads" path="downloads/" />
+    <cache-path name="internal_downloads" path="downloads/" />
+</paths>

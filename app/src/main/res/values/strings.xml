@@ -1,0 +1,207 @@
+<resources>
+    <string name="app_name">WebCar2</string>
+    <string name="app_credit">AABrowser — by Kododake (Elric version)</string>
+    <string name="author_name">Kododake</string>
+    <string name="menu_title">WebCar2</string>
+    <string name="menu_close">Close</string>
+    <string name="menu_address_label">Address or search</string>
+    <string name="car_display_browser_title">Car display browser</string>
+    
+    <string name="secure_connection">Secure connection</string>
+    <string name="insecure_connection">Insecure connection</string>
+    <string name="cleartext_connection_title">Insecure connection</string>
+    <string name="cleartext_connection_message">You are about to open an HTTP (insecure) site: %1$s. This may expose data to network attackers. What would you like to do?</string>
+    <string name="microphone_access_title">Microphone access request</string>
+    <string name="microphone_access_message">This site wants to use your microphone.</string>
+    <string name="microphone_access_host_label">Requesting host</string>
+    <string name="microphone_access_detail">- Audio from your microphone may be captured\n- Allow once gives access only this time\n- Always allow saves permission for this host</string>
+    <string name="microphone_access_unknown_origin">this page</string>
+    
+    <string name="menu_desktop_mode">Request desktop site</string>
+    <string name="menu_back">Back</string>
+    <string name="menu_forward">Forward</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_go">Go</string>
+    <string name="menu_clear_address">Clear address</string>
+    <string name="open_external_browser">Open External</string>
+    <string name="menu_open_github">Open GitHub repository</string>
+    <string name="menu_open_description">Open browser menu</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_settings_description">Open settings</string>
+    
+    <string name="menu_bookmarks">Bookmarks</string>
+    <string name="menu_bookmark_add">Bookmark current page</string>
+    <string name="menu_bookmark_empty">No bookmarks yet</string>
+
+    <!-- WebCar plugins picker -->
+    <string name="menu_bookmark_add_plugin">🧩 Afegir plugin WebCar</string>
+    <string name="plugin_picker_title">Plugins WebCar</string>
+    <string name="plugin_picker_loading">Carregant llista de plugins…</string>
+    <string name="plugin_picker_error">No s\'ha pogut carregar la llista de plugins. Comprova la connexió.</string>
+    <string name="plugin_added">Plugin afegit: %1$s</string>
+    <string name="plugin_exists">Ja és als marcapàgines</string>
+    
+    <string name="installed_version_label">Installed Version : %1$s</string>
+    <string name="menu_checking_latest">Checking latest release...</string>
+    <string name="latest_version_label">Latest: %1$s</string>
+    <string name="menu_check_latest">Check for Updates</string>
+    
+    <string name="bookmark_added">Saved to bookmarks</string>
+    <string name="bookmark_exists">Already in bookmarks</string>
+    <string name="bookmark_share_invalid">No valid URL found in shared content</string>
+    <string name="share_bookmark_activity_label">Add to bookmarks</string>
+    <string name="share_bookmark_activity_description">Save shared links to bookmarks</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="bookmark_delete">Delete</string>
+    <string name="bookmark_delete_confirm_title">Remove bookmark?</string>
+    <string name="bookmark_delete_confirm_message">This bookmark will be permanently removed.</string>
+    <string name="bookmark_manager_title">Bookmarks</string>
+    <string name="bookmark_manager_subtitle">Manage your saved pages</string>
+    <string name="bookmark_manager_close">Close</string>
+    <string name="bookmark_icon_picker_title">Choose an icon</string>
+    <string name="menu_lobby">Lobby</string>
+    <string name="bookmark_label_hint">Custom name (optional)</string>
+    <string name="bookmark_label_dialog_title">Bookmark name</string>
+    <string name="bookmark_ua_mode_title">Browser mode</string>
+    <string name="settings_bookmarks_section_title">Bookmarks</string>
+    <string name="settings_export_bookmarks">Export bookmarks to JSON</string>
+    <string name="settings_import_bookmarks">Import bookmarks from JSON</string>
+    <string name="settings_export_success">Bookmarks exported successfully</string>
+    <string name="settings_export_error">Export failed</string>
+    <string name="settings_import_success">Import complete: %1$d added, %2$d updated</string>
+    <string name="settings_import_error">Import failed — invalid or unreadable file</string>
+
+    <string name="lobby_select_bookmark">Tap a bookmark to browse</string>
+    <string name="lobby_open_browser">Open Browser</string>
+    <string name="lobby_no_bookmarks">No bookmarks yet. Open the browser and tap ★ to add one.</string>
+
+    <!-- Permission guide -->
+    <string name="perm_guide_title">Permisos de l\'aplicació</string>
+    <string name="perm_guide_subtitle">Activa els permisos necessaris. Cada targeta t\'obre la pantalla exacta d\'Ajustos on concedir-lo.</string>
+    <string name="perm_guide_close">Tanca</string>
+    <string name="perm_guide_all_ok">✅ Tots els permisos concedits</string>
+    <string name="perm_guide_pending">Permisos concedits: %1$d de %2$d</string>
+    <string name="perm_granted">Concedit ✓</string>
+    <string name="perm_grant_action">Activa\'l</string>
+    <string name="perm_microphone_title">Micròfon</string>
+    <string name="perm_microphone_why">Necessari per comandes de veu i àudio de les pàgines (Ràdio, Ask, tasques per veu).</string>
+    <string name="perm_location_title">Ubicació</string>
+    <string name="perm_location_why">Permet geolocalització a alguns llocs web i millora la precisió del temps i mapes.</string>
+    <string name="perm_camera_title">Càmera</string>
+    <string name="perm_camera_why">Opcional: per a pàgines que fan servir la càmera (QR, videoxat).</string>
+    <string name="perm_notifications_title">Notificacions</string>
+    <string name="perm_notifications_why">Per mostrar avisos i descàrregues en segon pla.</string>
+    <string name="perm_overlay_title">Dibuixar sobre altres apps</string>
+    <string name="perm_overlay_why">Millora el tacte a Android Auto (cursor/trackpad superposat). Opcional però recomanat.</string>
+    <string name="perm_android_auto_title">Android Auto</string>
+    <string name="perm_android_auto_why">Permet que l\'app aparegui a la pantalla del cotxe. Obre Android Auto i activa WebCar2.</string>
+    <string name="menu_permissions">Permisos</string>
+    <string name="perm_first_run_title">Benvingut/da! 👋</string>
+    <string name="perm_first_run_message">Abans de començar, cal concedir alguns permisos perquè tot funcioni (micròfon, ubicació, notificacions…). Vols obrir la guia ara? Triga només 30 segons.</string>
+    <string name="perm_first_run_open">Obrir guia</string>
+    <string name="perm_first_run_skip">Ara no</string>
+    
+    <string name="qr_code_title">Share via QR Code</string>
+    <string name="qr_code_subtitle">Scan to open on another device</string>
+    <string name="qr_code_back">Back</string>
+    <string name="qr_code_error">Unable to generate QR code</string>
+    
+    <string name="check_latest_title">Check for Updates</string>
+    <string name="check_latest_subtitle">See if a new version is available</string>
+    <string name="check_latest_back">Back</string>
+    <string name="check_latest_view_release">View Latest Release</string>
+
+    <!-- Self-update -->
+    <string name="update_available_title">🆕 Nova versió disponible!</string>
+    <string name="update_available_message">WebCar2 %1$s està disponible (actual: %2$s).\n\nVols descarregar-la i instalar-la ara?</string>
+    <string name="update_download">Descarregar e instalar</string>
+    <string name="update_later">Més tard</string>
+    <string name="update_skip_version">Omet aquesta versió</string>
+    <string name="update_downloading">Descarregant actualització… (%1$s MB)</string>
+    <string name="update_need_permission">Cal permís per instalar apps. Obre els ajustos i activa \'Permetre des d\'aquesta app\'.</string>
+    <string name="update_permission_button">Donar permís</string>
+    <string name="update_up_to_date">Ja tens la darrera versió (%1$s)</string>
+    <string name="update_check_error">No s\'ha pogut comprovar les actualitzacions</string>
+    <string name="menu_check_updates_now">Comprovar actualitzacions ara</string>
+    
+    <string name="settings_title">Settings</string>
+    <string name="settings_user_agent">User agent</string>
+    <string name="settings_user_agent_description">Choose how AABrowser identifies itself when loading pages.</string>
+    <string name="settings_user_agent_android">Android Chrome (default)</string>
+    <string name="settings_user_agent_android_subtitle">Mobile: Android Chrome. Desktop mode uses Windows Chrome UA.</string>
+    <string name="settings_user_agent_safari">Safari (iOS/macOS)</string>
+    <string name="settings_user_agent_safari_subtitle">Use Safari-like identity for Apple-optimized pages.</string>
+    <string name="settings_aa_touch_mode_title">Android Auto input mode</string>
+    <string name="settings_aa_touch_mode_description">Choose how touch is interpreted on the Android Auto surface.</string>
+    <string name="settings_aa_touch_mode_option_template">%1$s
+%2$s</string>
+    <string name="settings_aa_touch_mode_classic">Classic touch</string>
+    <string name="settings_aa_touch_mode_classic_summary">Uses the current delta-based touch synthesis. Fast, but the start point of drags can be ambiguous.</string>
+    <string name="settings_aa_touch_mode_cursor">Cursor trackpad</string>
+    <string name="settings_aa_touch_mode_cursor_summary">Shows a visible cursor at all times. Taps click at the cursor and any movement gesture continues from the last cursor position, like a trackpad drag.</string>
+    <string name="settings_aa_touch_mode_changed">Android Auto input mode updated</string>
+    <string name="settings_aa_cursor_speed_value">Cursor speed: %1$.2fx</string>
+    <string name="settings_aa_cursor_scroll_speed_value">Scroll speed: %1$.2fx</string>
+    <string name="settings_aa_cursor_trackpad_hint">Trackpad drag active</string>
+    <string name="settings_site_data_title">Privacy and site data</string>
+    <string name="settings_site_data_description">Manage saved site permissions, cookies, and local site data stored by the browser.</string>
+    <string name="settings_clear_site_permissions">Reset saved site permissions</string>
+    <string name="settings_clear_cookies">Delete cookies and site data</string>
+    <string name="settings_action_delete">Delete</string>
+    <string name="settings_clear_site_permissions_title">Reset saved site permissions</string>
+    <string name="settings_clear_site_permissions_message">Saved site permissions will be deleted.\n\n- HTTP sites you allowed will ask again\n- Microphone access you allowed will ask again</string>
+    <string name="settings_clear_site_permissions_success_title">Saved site permissions removed</string>
+    <string name="settings_clear_site_permissions_success_message">Saved permissions for HTTP access and microphone access have been deleted.</string>
+    <string name="settings_clear_cookies_title">Delete cookies and site data</string>
+    <string name="settings_clear_cookies_message">Saved browser data will be deleted.\n\n- You may be signed out of websites\n- Login sessions may end\n- Site settings and saved form data may be reset</string>
+    <string name="settings_clear_cookies_success_title">Cookies and site data deleted</string>
+    <string name="settings_clear_cookies_success_message">Stored cookies, local site data, and saved form data have been deleted from the browser.</string>
+
+    <string name="settings_debug_mode_title">Debug console</string>
+    <string name="settings_debug_mode_description">Show a semi-transparent overlay on the Android Auto screen with JavaScript console output (log, warn, error, info). Tap the header bar on the car display to collapse or expand.</string>
+    
+    <string name="settings_donate">Donate</string>
+    <string name="settings_donate_description">If you find this app useful, please consider supporting me with a donation. It really fuels my motivation to keep improving it!</string>
+    <string name="donate_bitcoin_address">Bitcoin Address</string>
+    <string name="donate_bitcoin_address_value">bc1qnpqpfq7e8pjtlqj7aa6x2y2c9ctnpts5u9lx7v</string>
+    <string name="donate_copy">Copy</string>
+    <string name="donate_copied">Address copied to clipboard</string>
+
+    <string name="settings_donors">Donors</string>
+    <string name="settings_donors_description">No donations yet! Be the first to support the project and let us know on the Discussions page to see your name featured here.</string>
+    
+    <string name="settings_license">License</string>
+    <string name="settings_license_description">This application and its source code are licensed under the GNU General Public License version 3 (GPLv3). If you incorporate this application or use any of its code, you must include clear attribution to the repository: https://github.com/kododake/AABrowser</string>
+    <string name="license_view_full">View Full License</string>
+    
+    <string name="open_source_title">Open-source libraries</string>
+    <string name="open_source_congratulations">This browser is powered by open source software.</string>
+    <string name="open_source_view_licenses">View open-source licenses</string>
+    <string name="open_source_licenses_title">Open-source Licenses</string>
+    
+    <string name="sponsors_title">Sponsors</string>
+    <string name="sponsors_none_text">This project currently has no sponsors. Donations are welcome — thank you for your support!</string>
+    
+    <string name="kododake_name">kododake (Lead)</string>
+    
+    <string name="menu_remote_trackpad">Remote Trackpad</string>
+    <string name="remote_trackpad_title">Remote Trackpad</string>
+    <string name="remote_status_connected">Connected — car display %1$dx%2$d</string>
+    <string name="remote_status_disconnected">No active car screen</string>
+    <string name="remote_not_connected">Open a page on Android Auto first</string>
+    <string name="remote_mode_trackpad">Trackpad</string>
+    <string name="remote_mode_keyboard">Keyboard</string>
+    <string name="remote_exit">Exit</string>
+    <string name="remote_keyboard_hint">Keyboard active — type to send keys to car display</string>
+    <string name="remote_keyboard_input_hint">Type here…</string>
+    <string name="remote_keyboard_send">Send</string>
+    <string name="remote_keyboard_sent">Text sent to car display</string>
+
+    <string name="error_generic_message">An unexpected error occurred.</string>
+    <string name="error_open_download">Unable to open download. Please try again on your phone.</string>
+    <string name="error_open_external">Unable to open the link externally.</string>
+    <string name="download_started">Download started</string>
+    <string name="media_notification_channel_name">Media playback</string>
+    <string name="media_notification_channel_description">Controls media playback in web pages</string>
+    <string name="media_notification_content_text">Playing media in WebView</string>
+</resources>

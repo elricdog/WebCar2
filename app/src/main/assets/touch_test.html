@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Touch / Mouse Event Test</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a14; color: #ddd; font-family: monospace; overflow: hidden; touch-action: none; }
+
+  #canvas { display: block; }
+
+  /* Floating info overlay — top-left */
+  #info {
+    position: fixed; top: 0; left: 0;
+    background: rgba(0,0,0,.75); padding: 6px 10px;
+    font-size: 13px; line-height: 1.5; min-width: 220px;
+    pointer-events: none; z-index: 10;
+  }
+  #info span { font-weight: bold; }
+
+  /* Event log — top-right */
+  #log {
+    position: fixed; top: 0; right: 0; width: 260px; max-height: 45vh;
+    overflow-y: auto; background: rgba(0,0,0,.75); padding: 4px 8px;
+    font-size: 11px; line-height: 1.4; z-index: 10;
+  }
+  #log div { border-bottom: 1px solid #222; padding: 1px 0; }
+
+  /* Cursor dot that follows the virtual pointer */
+  #cursor {
+    position: fixed; width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white; pointer-events: none; z-index: 20;
+    transform: translate(-50%, -50%); display: none;
+    transition: background 0.08s;
+  }
+
+  /* Clear + Grid-toggle buttons */
+  #btns {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 10;
+  }
+  #btns button {
+    padding: 8px 22px; font-size: 14px; border-radius: 6px; cursor: pointer;
+    background: #222; color: #eee; border: 1px solid #555;
+  }
+  #btns button:hover { background: #333; }
+
+  /* Legend */
+  #legend {
+    position: fixed; bottom: 55px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 14px; font-size: 11px; pointer-events: none;
+    background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 4px;
+  }
+  #legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="info">
+  <div>Event: <span id="ev-type">—</span></div>
+  <div>Pos:   <span id="ev-pos">—</span></div>
+  <div>Count: <span id="ev-count">0</span></div>
+</div>
+
+<div id="log"></div>
+
+<div id="cursor"></div>
+
+<div id="legend">
+  <span><span class="dot" style="background:#e74c3c"></span>touchstart / mousedown</span>
+  <span><span class="dot" style="background:#2ecc71"></span>touchmove / mousemove</span>
+  <span><span class="dot" style="background:#3498db"></span>touchend / mouseup</span>
+</div>
+
+<div id="btns">
+  <button id="btn-clear">Clear canvas</button>
+  <button id="btn-grid">Toggle grid</button>
+</div>
+
+<script>
+'use strict';
+
+const canvas  = document.getElementById('canvas');
+const ctx     = canvas.getContext('2d');
+const evType  = document.getElementById('ev-type');
+const evPos   = document.getElementById('ev-pos');
+const evCount = document.getElementById('ev-count');
+const logEl   = document.getElementById('log');
+const cursor  = document.getElementById('cursor');
+
+let W = 0, H = 0, gridOn = true;
+let drawing = false, lastX = 0, lastY = 0;
+let total = 0;
+
+// ── Resize ────────────────────────────────────────────────────────────────────
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  drawGrid();
+}
+
+// ── Grid ──────────────────────────────────────────────────────────────────────
+function drawGrid() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0a0a14';
+  ctx.fillRect(0, 0, W, H);
+  if (!gridOn) return;
+  ctx.strokeStyle = '#1a2a3a';
+  ctx.lineWidth = 1;
+  for (let x = 50; x < W; x += 50) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 50; y < H; y += 50) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // 100-px cross-lines in a brighter colour
+  ctx.strokeStyle = '#1e3555';
+  for (let x = 100; x < W; x += 100) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 100; y < H; y += 100) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // Axis labels
+  ctx.fillStyle = '#334';
+  ctx.font = '10px monospace';
+  for (let x = 50; x < W; x += 50) ctx.fillText(x, x + 2, 10);
+  for (let y = 50; y < H; y += 50) ctx.fillText(y, 2, y - 2);
+}
+
+// ── Logging ───────────────────────────────────────────────────────────────────
+const COLORS = {
+  touchstart:  '#e74c3c', touchmove:  '#2ecc71', touchend:  '#3498db', touchcancel: '#f39c12',
+  mousedown:   '#e67e22', mousemove:  '#f1c40f', mouseup:   '#27ae60',
+};
+
+function log(type, x, y) {
+  total++;
+  const col = COLORS[type] || '#aaa';
+  const xr = Math.round(x), yr = Math.round(y);
+  evType.textContent  = type;
+  evPos.textContent   = `(${xr}, ${yr})`;
+  evCount.textContent = total;
+  const row = document.createElement('div');
+  row.style.color = col;
+  row.textContent = `#${total} ${type} (${xr},${yr})`;
+  logEl.insertBefore(row, logEl.firstChild);
+  if (logEl.children.length > 30) logEl.removeChild(logEl.lastChild);
+}
+
+// ── Visual cursor dot ─────────────────────────────────────────────────────────
+function moveCursor(x, y, color) {
+  cursor.style.left       = x + 'px';
+  cursor.style.top        = y + 'px';
+  cursor.style.background = color;
+  cursor.style.display    = 'block';
+}
+
+// ── Drawing helpers ───────────────────────────────────────────────────────────
+function paintDot(x, y, color, r) {
+  ctx.fillStyle    = color;
+  ctx.globalAlpha  = 0.9;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha  = 1;
+}
+
+function paintLine(x0, y0, x1, y1, color) {
+  ctx.strokeStyle  = color;
+  ctx.lineWidth    = 2.5;
+  ctx.lineJoin     = 'round';
+  ctx.lineCap      = 'round';
+  ctx.globalAlpha  = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.globalAlpha  = 1;
+}
+
+// ── Touch events ──────────────────────────────────────────────────────────────
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const x = t.clientX, y = t.clientY;
+  drawing = true; lastX = x; lastY = y;
+  log('touchstart', x, y);
+  moveCursor(x, y, '#e74c3c');
+  paintDot(x, y, '#e74c3c', 7);
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const x = t.clientX, y = t.clientY;
+  if (drawing) {
+    paintLine(lastX, lastY, x, y, '#2ecc71');
+    lastX = x; lastY = y;
+  }
+  log('touchmove', x, y);
+  moveCursor(x, y, '#2ecc71');
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  const x = t.clientX, y = t.clientY;
+  drawing = false;
+  log('touchend', x, y);
+  moveCursor(x, y, '#3498db');
+  paintDot(x, y, '#3498db', 5);
+}, { passive: false });
+
+canvas.addEventListener('touchcancel', e => {
+  drawing = false;
+  log('touchcancel', 0, 0);
+}, { passive: false });
+
+// ── Mouse events (fallback / desktop testing) ─────────────────────────────────
+canvas.addEventListener('mousedown', e => {
+  drawing = true; lastX = e.clientX; lastY = e.clientY;
+  log('mousedown', e.clientX, e.clientY);
+  moveCursor(e.clientX, e.clientY, '#e67e22');
+  paintDot(e.clientX, e.clientY, '#e67e22', 7);
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!drawing) return;
+  paintLine(lastX, lastY, e.clientX, e.clientY, '#f1c40f');
+  lastX = e.clientX; lastY = e.clientY;
+  log('mousemove', e.clientX, e.clientY);
+  moveCursor(e.clientX, e.clientY, '#f1c40f');
+});
+
+canvas.addEventListener('mouseup', e => {
+  drawing = false;
+  log('mouseup', e.clientX, e.clientY);
+  moveCursor(e.clientX, e.clientY, '#27ae60');
+  paintDot(e.clientX, e.clientY, '#27ae60', 5);
+});
+
+// ── Buttons ───────────────────────────────────────────────────────────────────
+document.getElementById('btn-clear').addEventListener('click', () => {
+  drawGrid();
+  logEl.innerHTML = '';
+  total = 0; evCount.textContent = 0;
+  evType.textContent = '—'; evPos.textContent = '—';
+});
+document.getElementById('btn-grid').addEventListener('click', () => {
+  gridOn = !gridOn; drawGrid();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', resize);
+resize();
+
+log('ready', W / 2, H / 2);
+</script>
+</body>
+</html>
