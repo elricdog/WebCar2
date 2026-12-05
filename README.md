@@ -120,20 +120,15 @@ completes. The user only confirms. Checks are throttled to once a day; the menu 
 "Check for updates now" button that bypasses the throttle. A version can be dismissed
 and won't be offered again.
 
-The `downloads.smi2000.net` APK site is kept only for **experimental builds** and is not
-consulted by the auto-update.
-
 ## 5. WebCar plugins
 
-The companion web plugin suite (radio, games, AI assistant, fuel prices, weather, news…)
-is served from `https://downloads.smi2000.net/intranet/webcar/plugins/` (the plugin
-files are PHP and need a web server). The official **catalog** of plugins lives in this
-repository at [`plugins/plugins.json`](plugins/plugins.json) and is fetched by the app
-from GitHub; the smi2000 dynamic index (`index.php?api=list`) is only a fallback.
+The app can add companion web plugins (radio, games, AI assistant, fuel prices, weather,
+news…) as bookmarks. The plugin **catalog** lives in this repository at
+[`plugins/plugins.json`](plugins/plugins.json) and is fetched by the app from GitHub.
 
 In the app, **Bookmarks → 🧩 Add WebCar plugin** fetches the catalog and adds any plugin
-as a bookmark with one tap. To publish a new plugin: drop the `.php` file in the server
-plugins folder and add an entry to `plugins/plugins.json` — no app update needed.
+as a bookmark with one tap. To publish a new plugin: add an entry to
+`plugins/plugins.json` with its title, icon and URL — no app update needed.
 
 ## 6. Permissions
 

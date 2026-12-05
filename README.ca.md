@@ -103,22 +103,16 @@ L'usuari només confirma. Les comprovacions es limiten a un cop al dia; el menú
 botó «Comprovar actualitzacions ara» que evita la limitació. Es pot ometre una versió i
 no es tornarà a oferir.
 
-El lloc d'APK de `downloads.smi2000.net` es manté només per a compilacions
-**experimentals** i no és consultat per l'auto-actualització.
-
 ## 5. Plugins WebCar
 
-La suite de plugins web complementària (ràdio, jocs, assistent IA, gasolineres, temps,
-notícies…) es serveix des de `https://downloads.smi2000.net/intranet/webcar/plugins/`
-(els fitxers plugin són PHP i necessiten un servidor web). El **catàleg** oficial de
-plugins viu en aquest repositori a [`plugins/plugins.json`](plugins/plugins.json) i és
-consultat per l'app des de GitHub; l'índex dinàmic de smi2000 (`index.php?api=list`) és
-només una respaldo.
+L'app pot afegir com a marcapàgines plugins web complementaris (ràdio, jocs, assistent
+IA, gasolineres, temps, notícies…). El **catàleg** de plugins viu en aquest repositori a
+[`plugins/plugins.json`](plugins/plugins.json) i és consultat per l'app des de GitHub.
 
 A l'app, **Marcapàgines → 🧩 Afegir plugin WebCar** consulta el catàleg i afegeix
-qualsevol plugin com a marcapàgina amb un toc. Per publicar un plugin nou: deixeu el
-fitxer `.php` a la carpeta de plugins del servidor i afegiu una entrada a
-`plugins/plugins.json` — no cal actualitzar l'app.
+qualsevol plugin com a marcapàgina amb un toc. Per publicar un plugin nou: afegiu una
+entrada a `plugins/plugins.json` amb el títol, la icona i la URL — no cal actualitzar
+l'app.
 
 ## 6. Permisos
 
