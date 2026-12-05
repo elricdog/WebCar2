@@ -19,26 +19,23 @@ import java.net.URL
 /**
  * Self-update system.
  *
- * Checks https://downloads.smi2000.net/intranet/webcar2/Release/latest.json for
- * a version newer than the installed one, downloads the matching APK with the
- * system DownloadManager (progress + resilience), and launches the package
- * installer automatically when the download completes.
+ * OFFICIAL CHANNEL: GitHub Releases of elricdog/WebCar2. Checks the latest
+ * release via the GitHub API, finds the asset matching the installed variant
+ * (debug / release), downloads it with the system DownloadManager (progress +
+ * resilience), and launches the package installer automatically when the
+ * download completes.
  *
- * latest.json format:
- * {
- *   "generatedAtUtc": "...",
- *   "builds": {
- *     "debug":   { "variant":"debug",   "fileName":"AABrowser-1.6.71_debug.apk",
- *                  "stableFileName":"AABrowser-latest-debug.apk", "sizeBytes":..., "lastUpdatedUtc":"..." },
- *     "release": { "variant":"release", "fileName":"AABrowser-1.6.71.apk",
- *                  "stableFileName":"AABrowser-latest-release.apk", "sizeBytes":..., "lastUpdatedUtc":"..." }
- *   }
- * }
+ * The downloads.smi2000.net site is kept only for EXPERIMENTAL builds and is
+ * not consulted by the auto-update anymore.
+ *
+ * Expected release layout (tag vX.Y.Z):
+ *   assets: AABrowser-X.Y.Z.apk        (release variant)
+ *           AABrowser-X.Y.Z_debug.apk  (debug variant)
  */
 object UpdateManager {
 
-    const val LATEST_JSON_URL = "https://downloads.smi2000.net/intranet/webcar2/Release/latest.json"
-    private const val RELEASE_BASE_URL = "https://downloads.smi2000.net/intranet/webcar2/Release/"
+    /** Official update channel: GitHub Releases API. */
+    const val LATEST_RELEASE_API = "https://api.github.com/repos/elricdog/WebCar2/releases/latest"
 
     private const val PREF_LAST_CHECK = "update_last_check"
     private const val PREF_DISMISSED_VERSION = "update_dismissed_version"
@@ -53,7 +50,7 @@ object UpdateManager {
     )
 
     /**
-     * Fetch latest.json and compare with the installed version.
+     * Query the GitHub Releases API and compare with the installed version.
      * Runs on the calling thread (call from a background thread).
      * Returns null when up-to-date or on any error.
      */
@@ -66,35 +63,47 @@ object UpdateManager {
         BrowserPreferences.setLong(context, PREF_LAST_CHECK, System.currentTimeMillis())
 
         return try {
-            val conn = URL(LATEST_JSON_URL).openConnection() as HttpURLConnection
+            val conn = URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.setRequestProperty("User-Agent", "WebCar2-SelfUpdate")
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             conn.disconnect()
 
             val json = JSONObject(text)
-            val builds = json.optJSONObject("builds") ?: return null
 
-            // Pick the build matching this installation's variant
-            val isDebug = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            val variantKey = if (isDebug) "debug" else "release"
-            val build = builds.optJSONObject(variantKey) ?: return null
-
-            val fileName = build.optString("fileName", "")
-            if (fileName.isEmpty()) return null
-
-            // Version comes from the file name: AABrowser-<version>.apk / AABrowser-<version>_debug.apk
-            val remoteVersion = extractVersion(fileName) ?: return null
+            // Version comes from the release tag: "v1.6.72" → "1.6.72"
+            val tag = json.optString("tag_name", "")
+            val remoteVersion = tag.removePrefix("v").ifEmpty { return null }
             val localVersion = installedVersion(context) ?: return null
 
             if (compareVersions(remoteVersion, localVersion) <= 0) return null
 
+            // Pick the asset matching this installation's variant
+            val isDebug = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            val variantKey = if (isDebug) "debug" else "release"
+            val wantedName = if (isDebug) "AABrowser-${remoteVersion}_debug.apk" else "AABrowser-${remoteVersion}.apk"
+
+            val assets = json.optJSONArray("assets") ?: return null
+            var apkUrl: String? = null
+            var sizeBytes = 0L
+            for (i in 0 until assets.length()) {
+                val asset = assets.getJSONObject(i)
+                if (asset.optString("name") == wantedName) {
+                    apkUrl = asset.optString("browser_download_url", "")
+                    sizeBytes = asset.optLong("size", 0L)
+                    break
+                }
+            }
+            if (apkUrl.isNullOrEmpty()) return null
+
             UpdateInfo(
                 variant = variantKey,
                 remoteVersion = remoteVersion,
-                apkFileName = fileName,
-                apkUrl = RELEASE_BASE_URL + fileName,
-                sizeBytes = build.optLong("sizeBytes", 0L)
+                apkFileName = wantedName,
+                apkUrl = apkUrl,
+                sizeBytes = sizeBytes
             )
         } catch (_: Exception) {
             null
@@ -105,12 +114,6 @@ object UpdateManager {
         return try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         } catch (_: Exception) { null }
-    }
-
-    /** "AABrowser-1.6.72_debug.apk" → "1.6.72" */
-    private fun extractVersion(fileName: String): String? {
-        val m = Regex("""AABrowser-(\d+(?:\.\d+)*)""").find(fileName)
-        return m?.groupValues?.get(1)
     }
 
     /** Semantic-ish version compare: returns >0 when a > b. */

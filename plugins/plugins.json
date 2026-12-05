@@ -1,0 +1,21 @@
+{
+    "ok": true,
+    "_note": "Official WebCar plugin catalog for the WebCar2 app. The catalog lives here (GitHub); the plugin files themselves are PHP and must be served by a web server, so their URLs point to the WebCar host. To add a plugin: drop the .php file in the server plugins folder and add an entry here (icon, title, desc, url).",
+    "base": "https://downloads.smi2000.net/intranet/webcar/plugins/",
+    "plugins": [
+        { "file": "arkanoid.php",  "title": "Arkanoid",    "icon": "🎮", "desc": "Trebussa els maons amb la bola. Arrossega per moure la paleta.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/arkanoid.php" },
+        { "file": "ask.php",       "title": "Ask AI",      "icon": "🤖", "desc": "Assistent de veu amb IA (Qwen local o Gemini). Pregunta el que vulguis per text o veu.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/ask.php" },
+        { "file": "clipboard.php", "title": "Clipboard",   "icon": "📋", "desc": "Comparteix contingut del porta-retalls entre dispositius. Guarda i recupera text.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/clipboard.php" },
+        { "file": "clock.php",     "title": "Rellotge",    "icon": "🕐", "desc": "Rellotges mundials analògics i digitals amb múltiples zones horàries.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/clock.php" },
+        { "file": "gas.php",       "title": "Gasolineres", "icon": "⛽", "desc": "Cerca gasolineres properes, compara preus i troba la més barata.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/gas.php" },
+        { "file": "money.php",     "title": "Divises",     "icon": "💱", "desc": "Conversor de divises en temps real amb tipus de canvi actualitzats.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/money.php" },
+        { "file": "music.php",     "title": "Ràdio",       "icon": "📻", "desc": "Reproductor de ràdio online amb emissores de Catalunya, Espanya i internacionals.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/music.php" },
+        { "file": "news.php",      "title": "Notícies",    "icon": "📰", "desc": "Lector de notícies RSS amb resum IA i lectura en veu alta (TTS).", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/news.php" },
+        { "file": "paint.php",     "title": "Paint",       "icon": "🎨", "desc": "Canvas de dibuix amb generació d'imatges per IA, guardar i compartir.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/paint.php" },
+        { "file": "parking.php",   "title": "Aparcament",  "icon": "🅿️", "desc": "Guarda la posició del cotxe i navega per tornar-hi amb brúixola i GPS.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/parking.php" },
+        { "file": "quiz.php",      "title": "Quiz",        "icon": "🧠", "desc": "Joc de trivia amb preguntes generades per IA, estadístiques i ratxes.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/quiz.php" },
+        { "file": "tasks.php",     "title": "Tasks",       "icon": "📋", "desc": "Gestor de tasques amb control per veu, prioritats i integració IA.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/tasks.php" },
+        { "file": "tetris.php",    "title": "Tetris",      "icon": "🧱", "desc": "El clàssic joc de blocs. Tactil: arrossega per moure, toca per girar.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/tetris.php" },
+        { "file": "weather.php",   "title": "Temps",       "icon": "🌤️", "desc": "Previsió meteorològica amb mapa de temperatures i ciutats personalitzables.", "url": "https://downloads.smi2000.net/intranet/webcar/plugins/weather.php" }
+    ]
+}

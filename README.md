@@ -45,9 +45,9 @@ development, you can invite the author a coffee:
 | Speech | On-device speech recognition bridge and text-to-speech with proper audio focus, usable by web pages through the WebCar plugin suite |
 | Bookmarks | Full manager: add/rename/delete, emoji icon picker with a curated palette, per-bookmark UA mode and video-mode (hardware canvas for video capture) toggles, JSON export/import |
 | QR sharing | Generate a QR code of the current URL to open it on another device; also accepts URLs and text shared from other apps |
-| Plugin picker | One-tap discovery of the WebCar plugin suite served from a dynamic index (`index.php?api=list`): every new plugin dropped on the server appears in the app automatically — radio, games (Tetris, Arkanoid), AI assistant, fuel prices, weather and more |
+| Plugin picker | One-tap discovery of the WebCar plugin suite from the official catalog in this repo (`plugins/plugins.json`): every new plugin published on the server and catalog appears in the app automatically — radio, games (Tetris, Arkanoid), AI assistant, fuel prices, weather and more |
 | Permission guide | A first-run card list that checks every permission (microphone, location, camera, notifications, draw-over-apps, Android Auto) and opens the exact system screen to grant it, with a live status summary and a 🔐 badge in the lobby |
-| Self update | Once a day on start (and on demand from the menu), the app checks a `latest.json` on the release server, downloads the matching APK (debug or release variant) with the system DownloadManager and opens the installer automatically; the user only confirms |
+| Self update | Once a day on start (and on demand from the menu), the app checks GitHub Releases for a newer version, downloads the matching APK (debug or release variant) with the system DownloadManager and opens the installer automatically; the user only confirms |
 | Remote trackpad | A dedicated activity that turns the phone screen into a remote control for the car display |
 | Analytics | Optional, anonymous usage counts via a self-hosted Umami instance; no personal data, no third-party trackers |
 
@@ -111,32 +111,29 @@ release keystore: without it you cannot publish updates that replace an installe
 
 ## 4. Self update
 
-The app reads `https://downloads.smi2000.net/intranet/webcar2/Release/latest.json`, which
-describes the newest debug and release builds:
+The official update channel is **GitHub Releases** of this repository. Once a day on
+start (and on demand from the menu), the app queries the GitHub Releases API for the
+latest `vX.Y.Z` tag, finds the asset matching the installed variant
+(`AABrowser-X.Y.Z.apk` for release, `AABrowser-X.Y.Z_debug.apk` for debug), downloads
+it with the system DownloadManager and opens the installer automatically when it
+completes. The user only confirms. Checks are throttled to once a day; the menu has a
+"Check for updates now" button that bypasses the throttle. A version can be dismissed
+and won't be offered again.
 
-```json
-{
-  "generatedAtUtc": "…",
-  "builds": {
-    "debug":   { "fileName": "AABrowser-1.6.71_debug.apk", "sizeBytes": 44548478 },
-    "release": { "fileName": "AABrowser-1.6.71.apk",       "sizeBytes": 6734481 }
-  }
-}
-```
-
-The version is extracted from the file name and compared with the installed one. When a
-newer build exists, the user is offered a download; the APK is fetched with the system
-DownloadManager and the package installer is opened automatically when it completes.
-Checks are throttled to once a day; the menu has a "Check for updates now" button that
-bypasses the throttle. A version can be dismissed and won't be offered again.
+The `downloads.smi2000.net` APK site is kept only for **experimental builds** and is not
+consulted by the auto-update.
 
 ## 5. WebCar plugins
 
 The companion web plugin suite (radio, games, AI assistant, fuel prices, weather, news…)
-is served from `https://downloads.smi2000.net/intranet/webcar/plugins/`. Its `index.php`
-scans the server folder dynamically and exposes a JSON list at `index.php?api=list`.
-In the app, **Bookmarks → 🧩 Add WebCar plugin** fetches that list and adds any plugin as
-a bookmark with one tap — new plugins appear in the picker without updating the app.
+is served from `https://downloads.smi2000.net/intranet/webcar/plugins/` (the plugin
+files are PHP and need a web server). The official **catalog** of plugins lives in this
+repository at [`plugins/plugins.json`](plugins/plugins.json) and is fetched by the app
+from GitHub; the smi2000 dynamic index (`index.php?api=list`) is only a fallback.
+
+In the app, **Bookmarks → 🧩 Add WebCar plugin** fetches the catalog and adds any plugin
+as a bookmark with one tap. To publish a new plugin: drop the `.php` file in the server
+plugins folder and add an entry to `plugins/plugins.json` — no app update needed.
 
 ## 6. Permissions
 

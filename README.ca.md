@@ -47,9 +47,9 @@ desenvolupament, podeu invitar l'autor a un cafè:
 | Veu | Pont de reconeixement de veu i TTS amb focus d'àudio correcte, utilitzable per les pàgines web a través de la suite de plugins WebCar |
 | Marcapàgines | Gestor complet: afegir/renomar/esborrar, selector d'icones emoji amb paleta curada, modes UA i mode vídeo per marcapàgina, exportació/importació JSON |
 | QR | Genera un codi QR de la URL actual per obrir-la en un altre dispositiu; també accepta URL i text compartits d'altres apps |
-| Selector de plugins | Descubriment d'un toc de la suite de plugins WebCar des d'un índex dinàmic (`index.php?api=list`): cada plugin nou del servidor apareix a l'app automàticament — ràdio, jocs (Tetris, Arkanoid), assistent IA, preus de gasolina, temps i més |
+| Selector de plugins | Descubriment d'un toc de la suite de plugins WebCar des del catàleg oficial d'aquest repo (`plugins/plugins.json`): cada plugin nou publicat al servidor i al catàleg apareix a l'app automàticament — ràdio, jocs (Tetris, Arkanoid), assistent IA, preus de gasolina, temps i més |
 | Guia de permisos | Llista de targetes en la primera execució que comprova cada permís (micròfon, ubicació, càmera, notificacions, dibuixar sobre apps, Android Auto) i obre la pantalla exacta del sistema per concedir-lo, amb resum d'estat i insígnia 🔐 al lobby |
-| Auto-actualització | Un cop al dia en iniciar (i a demanda des del menú), l'app consulta un `latest.json` al servidor de llançaments, descarrega l'APK corresponent (variant debug o release) amb el DownloadManager del sistema i obre l'instal·lador automàticament; l'usuari només confirma |
+| Auto-actualització | Un cop al dia en iniciar (i a demanda des del menú), l'app consulta les GitHub Releases per veure si hi ha una versió més nova, descarrega l'APK corresponent (variant debug o release) amb el DownloadManager del sistema i obre l'instal·lador automàticament; l'usuari només confirma |
 | Trackpad remot | Una activity dedicada que converteix la pantalla del telèfon en control remot de la pantalla del cotxe |
 | Analítica | Comptatges d'ús anònims i opcionals via una instància pròpia d'Umami; sense dades personals, sense rastjadors de tercers |
 
@@ -94,22 +94,31 @@ actualitzacions que substituïscuin una versió ja instal·lada.
 
 ## 4. Auto-actualització
 
-L'app llegeix `https://downloads.smi2000.net/intranet/webcar2/Release/latest.json`, que
-descriu les darreres compilacions debug i release. La versió s'extreu del nom del fitxer
-i es compara amb la instal·lada. Quan hi ha una versió més nova, se us ofereix la
-descàrrega; l'APK es baixa amb el DownloadManager del sistema i s'obre l'instal·lador
-automàticament en completar-se. Les comprovacions es limiten a un cop al dia; el menú té
-un botó «Comprovar actualitzacions ara» que evita la limitació. Es pot ometre una versió
-i no es tornarà a oferir.
+El canal oficial d'actualitzacions és les **GitHub Releases** d'aquest repositori. Un cop
+al dia en iniciar (i a demanda des del menú), l'app consulta l'API de GitHub Releases per
+l'última tag `vX.Y.Z`, busca l'actiu que correspon a la variant instal·lada
+(`AABrowser-X.Y.Z.apk` per release, `AABrowser-X.Y.Z_debug.apk` per debug), el descarrega
+amb el DownloadManager del sistema i obre l'instal·lador automàticament en completar-se.
+L'usuari només confirma. Les comprovacions es limiten a un cop al dia; el menú té un
+botó «Comprovar actualitzacions ara» que evita la limitació. Es pot ometre una versió i
+no es tornarà a oferir.
+
+El lloc d'APK de `downloads.smi2000.net` es manté només per a compilacions
+**experimentals** i no és consultat per l'auto-actualització.
 
 ## 5. Plugins WebCar
 
 La suite de plugins web complementària (ràdio, jocs, assistent IA, gasolineres, temps,
-notícies…) es serveix des de `https://downloads.smi2000.net/intranet/webcar/plugins/`.
-El seu `index.php` escanneja la carpeta del servidor dinàmicament i exposa una llista JSON
-a `index.php?api=list`. A l'app, **Marcapàgines → 🧩 Afegir plugin WebCar** consulta
-aquesta llista i afegeix qualsevol plugin com a marcapàgina amb un toc — els plugins
-nous apareixen al selector sense actualitzar l'app.
+notícies…) es serveix des de `https://downloads.smi2000.net/intranet/webcar/plugins/`
+(els fitxers plugin són PHP i necessiten un servidor web). El **catàleg** oficial de
+plugins viu en aquest repositori a [`plugins/plugins.json`](plugins/plugins.json) i és
+consultat per l'app des de GitHub; l'índex dinàmic de smi2000 (`index.php?api=list`) és
+només una respaldo.
+
+A l'app, **Marcapàgines → 🧩 Afegir plugin WebCar** consulta el catàleg i afegeix
+qualsevol plugin com a marcapàgina amb un toc. Per publicar un plugin nou: deixeu el
+fitxer `.php` a la carpeta de plugins del servidor i afegiu una entrada a
+`plugins/plugins.json` — no cal actualitzar l'app.
 
 ## 6. Permisos
 

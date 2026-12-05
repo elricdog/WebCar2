@@ -1398,12 +1398,26 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    /**
+     * Fetches the plugin catalog. OFFICIAL source: the plugins.json committed in
+     * the WebCar2 GitHub repo (raw.githubusercontent.com). The smi2000 endpoint
+     * is only a fallback. Both serve the same JSON shape:
+     * { "ok": true, "plugins": [ { "title", "icon", "url", ... }, ... ] }
+     */
     private fun fetchWebCarPlugins(): List<Triple<String, String, String>>? {
+        // 1) GitHub (official)
+        fetchPluginListFrom(WEB_CAR_PLUGIN_LIST_URL_GITHUB)?.let { return it }
+        // 2) Fallback: smi2000 dynamic index
+        return fetchPluginListFrom(WEB_CAR_PLUGIN_LIST_URL_FALLBACK)
+    }
+
+    private fun fetchPluginListFrom(urlString: String): List<Triple<String, String, String>>? {
         return try {
-            val url = java.net.URL(WEB_CAR_PLUGIN_LIST_URL)
+            val url = java.net.URL(urlString)
             val conn = url.openConnection() as java.net.HttpURLConnection
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
+            conn.setRequestProperty("User-Agent", "WebCar2")
             val text = conn.inputStream.bufferedReader().readText()
             conn.disconnect()
             val obj = org.json.JSONObject(text)
@@ -1546,8 +1560,11 @@ class MainActivity : AppCompatActivity() {
         private const val GITHUB_REPO_URL = "https://github.com/kododake/AABrowser"
         private const val REQUEST_CODE_POST_NOTIFICATIONS = 1101
         private const val REQUEST_CODE_RECORD_AUDIO = 1102
-        /** Dynamic plugin list served by the WebCar plugins site (index.php?api=list). */
-        private const val WEB_CAR_PLUGIN_LIST_URL =
+        /** Official plugin catalog: plugins.json committed in the WebCar2 repo. */
+        private const val WEB_CAR_PLUGIN_LIST_URL_GITHUB =
+            "https://raw.githubusercontent.com/elricdog/WebCar2/main/plugins/plugins.json"
+        /** Fallback: dynamic index served by the smi2000 plugins site. */
+        private const val WEB_CAR_PLUGIN_LIST_URL_FALLBACK =
             "https://downloads.smi2000.net/intranet/webcar/plugins/index.php?api=list"
         /** Pass as boolean extra = true to open the menu overlay immediately after launch. */
         const val EXTRA_OPEN_MENU = "extra_open_menu"
