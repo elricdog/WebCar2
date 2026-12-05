@@ -1,6 +1,13 @@
-# WebCar2 (AABrowser — edició Elric)
+<p align="center">
+  <img src="docs/images/banner.png" alt="WebCar2" width="720" />
+</p>
 
-[Català](README.ca.md) · [English](README.md) · 📥 [Guia d'instal·lació](install.ca.md) — obtingueu l'APK a qualsevol capçalera Android Auto, sense botiga
+<h1 align="center">WebCar2</h1>
+
+<p align="center">
+  <a href="README.ca.md"><b>Català</b></a> · <a href="README.md">English</a><br/>
+  📥 <a href="install.ca.md"><b>Guia d'instal·lació</b></a> — obtingueu l'APK a qualsevol capçalera Android Auto, sense botiga
+</p>
 
 **WebCar2** és un navegador Android Auto natiu que converteix la pantalla de bord del
 cotxe en un navegador web complet i un llançador d'aplicacions per als moments en què el

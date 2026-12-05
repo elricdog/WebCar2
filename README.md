@@ -1,6 +1,13 @@
-# WebCar2 (AABrowser — Elric edition)
+<p align="center">
+  <img src="docs/images/banner.png" alt="WebCar2" width="720" />
+</p>
 
-English · [Català](README.ca.md) · 📥 [Install guide](install.md) — get the APK on any Android Auto head unit, no store needed
+<h1 align="center">WebCar2</h1>
+
+<p align="center">
+  <b>English</b> · <a href="README.ca.md">Català</a><br/>
+  📥 <a href="install.md"><b>Install guide</b></a> — get the APK on any Android Auto head unit, no store needed
+</p>
 
 **WebCar2** is a native Android Auto browser that turns the head-unit screen of your car
 into a full web browser and app launcher for the times the car is parked. It combines a
